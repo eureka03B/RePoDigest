@@ -1,0 +1,28 @@
+# Secrets and local overrides
+.env
+.env.*
+!.env.example
+
+# Generated data
+data/*.sqlite3
+data/*.sqlite3-*
+data/projects.json
+web/data/projects.json
+site/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+dist/
+build/
+
+# OS/editor
+.DS_Store
+.idea/
+.vscode/

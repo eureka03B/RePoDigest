@@ -1,0 +1,361 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/repodigest/config.schema.json",
+  "title": "RePoDigest runtime configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "timezone",
+    "paths",
+    "discovery",
+    "filters",
+    "ai",
+    "digest",
+    "notify",
+    "link_rewrite",
+    "mcp"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "timezone": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "paths": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["data_dir", "database", "projects_json", "public_json"],
+      "properties": {
+        "data_dir": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "database": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "projects_json": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "public_json": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      }
+    },
+    "discovery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lookback_days",
+        "per_page",
+        "max_pages_per_category",
+        "request_interval_seconds",
+        "timeout_seconds",
+        "max_retries",
+        "sort",
+        "order",
+        "user_agent"
+      ],
+      "properties": {
+        "lookback_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 90
+        },
+        "per_page": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "max_pages_per_category": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "request_interval_seconds": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60
+        },
+        "timeout_seconds": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 120
+        },
+        "max_retries": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5
+        },
+        "sort": {
+          "enum": ["stars", "forks", "updated"]
+        },
+        "order": {
+          "enum": ["asc", "desc"]
+        },
+        "user_agent": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 200
+        }
+      }
+    },
+    "filters": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "min_stars",
+        "max_age_days",
+        "exclude_archived",
+        "exclude_forks",
+        "blocked_owners",
+        "blocked_repos"
+      ],
+      "properties": {
+        "min_stars": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "max_age_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3650
+        },
+        "exclude_archived": {
+          "type": "boolean"
+        },
+        "exclude_forks": {
+          "type": "boolean"
+        },
+        "blocked_owners": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$"
+          },
+          "uniqueItems": true,
+          "maxItems": 100
+        },
+        "blocked_repos": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[^/\\s]+/[^/\\s]+$"
+          },
+          "uniqueItems": true,
+          "maxItems": 100
+        }
+      }
+    },
+    "ai": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "provider",
+        "base_url_env",
+        "api_key_env",
+        "model_env",
+        "translate",
+        "max_candidates",
+        "timeout_seconds",
+        "max_summary_chars",
+        "description_chars",
+        "fallback"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "provider": {
+          "const": "openai-compatible"
+        },
+        "base_url_env": {
+          "$ref": "#/$defs/env_name"
+        },
+        "api_key_env": {
+          "$ref": "#/$defs/env_name"
+        },
+        "model_env": {
+          "$ref": "#/$defs/env_name"
+        },
+        "translate": {
+          "type": "boolean"
+        },
+        "max_candidates": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "timeout_seconds": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 300
+        },
+        "max_summary_chars": {
+          "type": "integer",
+          "minimum": 80,
+          "maximum": 500
+        },
+        "description_chars": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 2000
+        },
+        "fallback": {
+          "enum": ["rule"]
+        }
+      }
+    },
+    "digest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["max_items", "min_score", "include_without_ai"],
+      "properties": {
+        "max_items": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        },
+        "min_score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "include_without_ai": {
+          "type": "boolean"
+        }
+      }
+    },
+    "notify": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["channels", "webhook"],
+      "properties": {
+        "channels": {
+          "type": "array",
+          "items": {
+            "enum": ["webhook"]
+          },
+          "minItems": 1,
+          "maxItems": 1,
+          "uniqueItems": true
+        },
+        "webhook": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "enabled",
+            "url_env",
+            "hmac_secret_env",
+            "timeout_seconds",
+            "max_items"
+          ],
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "url_env": {
+              "$ref": "#/$defs/env_name"
+            },
+            "hmac_secret_env": {
+              "$ref": "#/$defs/env_name"
+            },
+            "timeout_seconds": {
+              "type": "integer",
+              "minimum": 5,
+              "maximum": 60
+            },
+            "max_items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          }
+        }
+      }
+    },
+    "link_rewrite": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "template", "allowed_schemes"],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "template": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "allowed_schemes": {
+          "type": "array",
+          "items": {
+            "const": "https"
+          },
+          "minItems": 1,
+          "maxItems": 1,
+          "uniqueItems": true
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "enabled": {
+                "const": true
+              }
+            },
+            "required": ["enabled"]
+          },
+          "then": {
+            "properties": {
+              "template": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^https://"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "mcp": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "transport", "read_only", "projects_json"],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "transport": {
+          "const": "stdio"
+        },
+        "read_only": {
+          "const": true
+        },
+        "projects_json": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      }
+    }
+  },
+  "$defs": {
+    "env_name": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]{2,63}$"
+    }
+  }
+}

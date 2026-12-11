@@ -1,0 +1,65 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "repodigest"
+version = "0.3.0"
+description = "RePoDigest — non-official GitHub project discovery and digest tool"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [
+  { name = "RePoDigest contributors" },
+]
+keywords = ["github", "digest", "mcp", "open-source", "discovery"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Software Development :: Libraries",
+]
+dependencies = [
+  "httpx>=0.27,<1",
+  "PyYAML>=6.0,<7",
+  "jsonschema>=4.22,<5",
+]
+
+[project.optional-dependencies]
+mcp = [
+  "mcp>=1.0,<2",
+]
+dev = [
+  "pytest>=8,<10",
+  "ruff>=0.6",
+  "mypy>=1.10,<2",
+  "pip-licenses>=4",
+  "cyclonedx-bom>=5",
+  "detect-secrets>=1.5,<2",
+  "pre-commit>=3.7",
+]
+
+[project.scripts]
+repodigest = "pipeline.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/<your-org>/RePoDigest"
+Issues = "https://github.com/<your-org>/RePoDigest/issues"
+
+[tool.setuptools]
+packages = ["pipeline", "adapters", "adapters.mcp"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.mypy]
+python_version = "3.11"
+check_untyped_defs = true

@@ -1,0 +1,478 @@
+# BOM v0 — 机器可读版本
+# 这是“计划中”的组件清单；锁定版本后由 scripts/gen_bom.py 生成 BOM v1。
+# SPDX 标识基于上游公开 LICENSE/包元数据，发布前必须在锁定版本上人工复核。
+schema_version: 0
+generated_at: "2026-12-10"
+updated_at: "2026-12-10"
+project:
+  name: "RePoDigest"
+  package_name: "repodigest"
+  status: "unofficial"
+  v1_scope:
+    - "cli"
+    - "pipeline"
+    - "web"
+    - "mcp-adapter"
+  outbound_license: "Apache-2.0"
+  distribution:
+    - "source"
+    - "github-actions"
+  publishes_binaries: false
+  bundles_accelerator: false
+  core_contract: "CLI + versioned JSON; agent-neutral"
+  repository: "https://github.com/<your-org>/RePoDigest"
+
+policy:
+  allowed_in_core:
+    - "MIT"
+    - "BSD-2-Clause"
+    - "BSD-3-Clause"
+    - "Apache-2.0"
+    - "ISC"
+    - "PSF-2.0"
+    - "MPL-2.0"
+  forbidden_in_core:
+    - "GPL-2.0-only"
+    - "GPL-3.0-only"
+    - "AGPL-3.0-only"
+    - "LGPL-3.0-only"
+    - "UNLICENSED"
+  notes: |
+    MPL-2.0 只允许“未修改的独立文件”或“修改文件仍以 MPL-2.0 公开”的方式使用。
+    GPL/AGPL/LGPL 组件不得进入核心进程；如确需使用，只能由用户自行安装，
+    通过 CLI/HTTP/JSON 标准接口调用，并在引入前完成法律复核。
+    本清单不是法律意见。
+
+verification_legend:
+  metadata-only: "依据上游公开 LICENSE/包元数据初步核对；未在锁定版本逐文件复核"
+  manual-review-required: "存在额外条款、版本不确定或需法务判断；未完成前不得发布"
+  confirmed: "已在锁定版本人工核对 LICENSE 与 NOTICE"
+
+components:
+  # ---------- 运行时直接依赖 ----------
+  - key: "cpython"
+    category: "runtime-platform"
+    name: "CPython"
+    version: ">=3.11 (CI 固定 3.12)"
+    license_spdx: "PSF-2.0"
+    license_source: "https://docs.python.org/3/license.html"
+    usage: "runtime-platform"
+    distributed_by_us: false
+    modified: false
+    derivative_risk: "low"
+    obligations: "随用户环境提供；保留 PSF 许可证文本"
+    verification: "metadata-only"
+    fallback: "n/a"
+
+  - key: "httpx"
+    category: "runtime-direct"
+    name: "httpx"
+    version: ">=0.27,<1 (实施时锁定)"
+    license_spdx: "BSD-3-Clause"
+    license_source: "https://github.com/encode/httpx/blob/master/LICENSE.md"
+    usage: "import"
+    distributed_by_us: false
+    modified: false
+    derivative_risk: "low"
+    obligations: "保留版权声明与许可证文本；不得暗示上游作者为项目背书"
+    verification: "metadata-only"
+    fallback: "requests (Apache-2.0)"
+
+  - key: "pyyaml"
+    category: "runtime-direct"
+    name: "PyYAML"
+    version: ">=6.0,<7 (实施时锁定)"
+    license_spdx: "MIT"
+    license_source: "https://github.com/yaml/pyyaml/blob/main/LICENSE"
+    usage: "import"
+    distributed_by_us: false
+    modified: false
+    derivative_risk: "low"
+    obligations: "保留版权声明与许可证文本"
+    verification: "metadata-only"
+    fallback: "TOML/JSON 配置（标准库）"
+
+  - key: "jsonschema"
+    category: "runtime-direct"
+    name: "jsonschema"
+    version: ">=4.22,<5 (实施时锁定)"
+    license_spdx: "MIT"
+    license_source: "https://github.com/python-jsonschema/jsonschema/blob/main/COPYING"
+    usage: "import"
+    distributed_by_us: false
+    modified: false
+    derivative_risk: "low"
+    obligations: "保留版权声明与许可证文本"
+    verification: "metadata-only"
+    fallback: "手写结构校验 + 标准库"
+
+  # ---------- 传递依赖（重点项 + 预期集合） ----------
+  - key: "certifi"
+    category: "runtime-transitive"
+    name: "certifi"
+    version: "由 httpx 锁定"
+    license_spdx: "MPL-2.0"
+    license_source: "https://github.com/certifi/python-certifi/blob/master/LICENSE"
+    usage: "import"
+    distributed_by_us: false
+    modified: false
+    derivative_risk: "medium"
+    obligations: |
+      MPL-2.0 为文件级 copyleft：保留许可证与版权声明；如修改 certifi 文件，
+      修改文件须以 MPL-2.0 公开。不得移除版权/许可声明。
+    verification: "metadata-only"
+    fallback: "系统 CA 证书包（跨平台一致性需评估）"
+
+  - key: "python-transitive"
+    category: "runtime-transitive"
+    name: "Python 传递依赖（预期集合）"
+    version: "由 requirements.lock 决定"
+    license_spdx: "MIT / BSD-3-Clause / PSF-2.0 (预期)"
+    license_source: "各上游仓库 LICENSE（lock 生成后逐项记录）"
+    usage: "import"
+    distributed_by_us: false
+    modified: false
+    derivative_risk: "low"
+    obligations: |
+      预期包含：httpcore (BSD-3-Clause), h11 (MIT), anyio (MIT), sniffio (MIT),
+      idna (BSD-3-Clause), typing-extensions (PSF-2.0), attrs (MIT),
+      referencing (MIT), rpds-py (MIT), jsonschema-specifications (MIT)。
+      生成 lock 后必须逐项核对并写入 THIRD_PARTY_LICENSES.md。
+    verification: "manual-review-required"
+    fallback: "n/a"
+
+  - key: "sqlite"
+    category: "runtime-platform"
+    name: "SQLite (Python sqlite3)"
+    version: "随 CPython"
+    license_spdx: "Public Domain (SQLite blessing)"
+    license_source: "https://www.sqlite.org/copyright.html"
+    usage: "runtime-platform"
+    distributed_by_us: false
+    modified: false
+    derivative_risk: "low"
+    obligations: "保留 SQLite 版权声明（解释器/标准库随用户环境）"
+    verification: "metadata-only"
+    fallback: "JSON 文件（小规模时）"
+
+  # ---------- CI / 开发工具（不分发给最终用户） ----------
+  - key: "pytest"
+    category: "ci-tool"
+    name: "pytest"
+    version: ">=8,<10 (实施时锁定)"
+    license_spdx: "MIT"
+    license_source: "https://github.com/pytest-dev/pytest/blob/main/LICENSE"
+    usage: "ci-only"
+    distributed_by_us: false
+    modified: false
+    derivative_risk: "low"
+    obligations: "仅 CI 使用；保留许可证"
+    verification: "metadata-only"
+    fallback: "unittest"
+
+  - key: "ruff"
+    category: "ci-tool"
+    name: "ruff"
+    version: ">=0.6 (实施时锁定)"
+    license_spdx: "MIT"
+    license_source: "https://github.com/astral-sh/ruff/blob/main/LICENSE"
+    usage: "ci-only"
+    distributed_by_us: false
+    modified: false
+    derivative_risk: "low"
+    obligations: "仅 CI 使用；保留许可证"
+    verification: "metadata-only"
+    fallback: "flake8 (MIT)"
+
+  - key: "mypy"
+    category: "ci-tool"
+    name: "mypy"
+    version: ">=1.10,<2 (实施时锁定)"
+    license_spdx: "MIT"
+    license_source: "https://github.com/python/mypy/blob/master/LICENSE"
+    usage: "ci-only"
+    distributed_by_us: false
+    modified: false
+    derivative_risk: "low"
+    obligations: "仅 CI 使用；保留许可证"
+    verification: "metadata-only"
+    fallback: "pyright (Apache-2.0)"
+
+  - key: "pip-licenses"
+    category: "ci-tool"
+    name: "pip-licenses"
+    version: ">=4 (实施时锁定)"
+    license_spdx: "MIT"
+    license_source: "https://github.com/tox-dev/pip-licenses/blob/main/LICENSE"
+    usage: "ci-only"
+    distributed_by_us: false
+    modified: false
+    derivative_risk: "low"
+    obligations: "仅用于生成许可证清单"
+    verification: "metadata-only"
+    fallback: "手工核对 + importlib.metadata"
+
+  - key: "cyclonedx-bom"
+    category: "ci-tool"
+    name: "cyclonedx-bom (CLI: cyclonedx-py)"
+    version: ">=5 (实施时锁定)"
+    license_spdx: "Apache-2.0"
+    license_source: "https://github.com/CycloneDX/cyclonedx-python/blob/main/LICENSE"
+    usage: "ci-only"
+    distributed_by_us: false
+    modified: false
+    derivative_risk: "low"
+    obligations: "仅用于生成 SBOM；保留许可证"
+    verification: "metadata-only"
+    fallback: "syft (Apache-2.0)"
+
+  - key: "detect-secrets"
+    category: "ci-tool"
+    name: "detect-secrets"
+    version: ">=1.5,<2 (实施时锁定)"
+    license_spdx: "Apache-2.0"
+    license_source: "https://github.com/Yelp/detect-secrets/blob/master/LICENSE"
+    usage: "ci-only"
+    distributed_by_us: false
+    modified: false
+    derivative_risk: "low"
+    obligations: "仅用于发布前密钥扫描；保留许可证"
+    verification: "metadata-only"
+    fallback: "GitHub secret scanning + git grep 基线"
+
+  - key: "gitleaks"
+    category: "ci-tool"
+    name: "gitleaks (CLI)"
+    version: ">=8.18 (实施时锁定)"
+    license_spdx: "MIT"
+    license_source: "https://github.com/gitleaks/gitleaks/blob/master/LICENSE"
+    usage: "ci-only"
+    distributed_by_us: false
+    modified: false
+    derivative_risk: "low"
+    obligations: |
+      仅以 CLI 形式在 CI 运行。若改用 gitleaks-action，需另行核对其组织使用条款；
+      本 BOM 不假定该 Action 与 CLI 完全同许可。
+    verification: "manual-review-required"
+    fallback: "detect-secrets"
+
+  - key: "pre-commit"
+    category: "ci-tool"
+    name: "pre-commit"
+    version: ">=3.7 (实施时锁定)"
+    license_spdx: "MIT"
+    license_source: "https://github.com/pre-commit/pre-commit/blob/main/LICENSE"
+    usage: "dev-only"
+    distributed_by_us: false
+    modified: false
+    derivative_risk: "low"
+    obligations: "仅开发者本地使用；保留许可证"
+    verification: "metadata-only"
+    fallback: "手动运行脚本"
+
+  - key: "github-actions-official"
+    category: "ci-action"
+    name: "actions/checkout, actions/setup-python, actions/upload-artifact, actions/download-artifact, actions/configure-pages, actions/upload-pages-artifact, actions/deploy-pages, github/codeql-action"
+    version: "checkout v4, setup-python v5, upload-artifact v4, download-artifact v4, configure-pages v5, upload-pages-artifact v3, deploy-pages v4, codeql-action v3 (发布时 pin SHA)"
+    license_spdx: "MIT"
+    license_source: "https://github.com/actions/checkout/blob/main/LICENSE 等各仓库 LICENSE"
+    usage: "ci-only"
+    distributed_by_us: false
+    modified: false
+    derivative_risk: "low"
+    obligations: "保留许可证；发布时用完整 commit SHA 固定，避免 tag 漂移"
+    verification: "metadata-only"
+    fallback: "官方 action 的固定 SHA 版本"
+
+  # ---------- Agent 适配层（V1 含 MCP；DSH 原生插件可选） ----------
+  - key: "mcp-python-sdk"
+    category: "agent-adapter"
+    name: "Model Context Protocol Python SDK"
+    version: ">=1.0,<2 (实施时锁定)"
+    license_spdx: "MIT"
+    license_source: "https://github.com/modelcontextprotocol/python-sdk/blob/main/LICENSE"
+    usage: "optional-import"
+    v1_included: true
+    distributed_by_us: false
+    modified: false
+    derivative_risk: "low"
+    obligations: |
+      V1 适配层，但作为可选 extra 安装；独立进程，只读 data/projects.json；
+      不访问网络、不读取 Secrets、不与核心共享内部对象；保留许可证。
+      MCP extra 的传递依赖（如 httpx/pydantic/anyio/starlette 等）由 lock 展开后逐项复核。
+    verification: "manual-review-required"
+    fallback: "CLI + JSON（核心契约）"
+
+  - key: "dsh-native-plugin-sdk"
+    category: "agent-adapter"
+    name: "DSH 原生插件 SDK/清单规范（V1 不采用）"
+    version: "TBD"
+    license_spdx: "TBD"
+    license_source: "以 DSH 官方仓库 LICENSE 为准（需人工核对）"
+    usage: "optional-import"
+    v1_included: false
+    distributed_by_us: false
+    modified: false
+    derivative_risk: "high"
+    obligations: |
+      未核对 LICENSE 与插件 API 条款前，不引入任何 SDK 代码、不复制清单/类型定义。
+      V1 通过 MCP 或 CLI 接入 DSH，不写原生插件。
+    verification: "manual-review-required"
+    fallback: "MCP / CLI"
+
+  # ---------- 平台与外部服务（非 OSS 许可证） ----------
+  - key: "github-rest-api"
+    category: "external-service"
+    name: "GitHub REST / Search API"
+    version: "v3 / 当前版本（以官方文档为准）"
+    license_spdx: "GitHub API Terms of Service (not OSS)"
+    license_source: "https://docs.github.com/en/site-policy/github-terms/github-terms-of-service"
+    usage: "network-api"
+    distributed_by_us: false
+    modified: false
+    derivative_risk: "medium"
+    obligations: |
+      低频定时查询；遵守限流与退避；设置可识别的 User-Agent；缓存去重；
+      不批量镜像、不转售数据、不实质替代 GitHub 服务；仅使用公开仓库元数据。
+    verification: "manual-review-required"
+    fallback: "无（核心发现源）"
+
+  - key: "github-actions-service"
+    category: "external-service"
+    name: "GitHub Actions"
+    version: "n/a"
+    license_spdx: "GitHub Terms of Service (not OSS)"
+    license_source: "https://docs.github.com/en/site-policy/github-terms/github-terms-of-service"
+    usage: "ci-only"
+    distributed_by_us: false
+    modified: false
+    derivative_risk: "low"
+    obligations: "最小 permissions；不记录 Secrets；不使用 pull_request_target 执行不可信代码"
+    verification: "metadata-only"
+    fallback: "本地 cron / 其他 CI（配置模板）"
+
+  - key: "github-pages"
+    category: "external-service"
+    name: "GitHub Pages"
+    version: "n/a"
+    license_spdx: "GitHub Pages Terms (not OSS)"
+    license_source: "https://docs.github.com/en/pages/getting-started-with-github-pages/about-github-pages"
+    usage: "hosting"
+    distributed_by_us: false
+    modified: false
+    derivative_risk: "low"
+    obligations: "使用默认 github.io 域名；不绑定未备案自定义域名；静态内容仅元数据/链接/短摘要"
+    verification: "manual-review-required"
+    fallback: "任意静态托管（用户自选，自行合规）"
+
+  - key: "ai-provider"
+    category: "external-service"
+    name: "AI 摘要/翻译服务（用户自选，OpenAI-compatible）"
+    version: "n/a"
+    license_spdx: "Provider ToS (user-selected)"
+    license_source: "由用户选择的服务商条款决定；项目不内置默认服务商"
+    usage: "network-api"
+    distributed_by_us: false
+    modified: false
+    derivative_risk: "medium"
+    obligations: |
+      仅发送最小字段（标题、截断描述、topics、语言、star 数、URL）；
+      不发送 Secrets、README 全文、用户隐私；遵守服务商条款与跨境数据规定；
+      AI 不可用时降级为规则摘要。
+    verification: "manual-review-required"
+    fallback: "规则摘要（无 AI）"
+
+  - key: "webhook-endpoint"
+    category: "external-service"
+    name: "用户自备 Webhook 端点"
+    version: "n/a"
+    license_spdx: "User-controlled endpoint"
+    license_source: "n/a"
+    usage: "network-api"
+    distributed_by_us: false
+    modified: false
+    derivative_risk: "low"
+    obligations: "URL 可能含 token，必须放 Secrets；仅发送元数据、链接与短摘要；不重试到未知端点"
+    verification: "metadata-only"
+    fallback: "仅写 data/projects.json"
+
+# 边界接口：不是依赖，不进入依赖图/许可证清单；单独登记以明确“项目不提供实现”。
+boundary_interfaces:
+  - key: "optional-link-rewriter"
+    name: "用户自备的链接改写/访问加速端点（仅配置契约）"
+    in_dependency_graph: false
+    bundled: false
+    default_state: "disabled"
+    usage: "config-interface"
+    license_spdx: "N/A (user-supplied; not distributed)"
+    risk: "high"
+    obligations: |
+      项目只定义 `link_rewrite` 模板接口，默认关闭；不包含、不推荐、不分发任何
+      VPN/代理/镜像/加速服务的源码、二进制、默认端点或订阅链接。
+      开启后仅改写页面展示链接，不改变抓取链路，不代用户建立隧道。
+      用户自行选择并承担当地法律、服务条款与安全风险。
+    fallback: "保持 GitHub 原始链接（默认）"
+
+rejected:
+  - name: "PyGithub"
+    license_spdx: "LGPL-3.0"
+    reason: "Python import 方式难以满足 LGPL 的可替换/重链接要求；给 Apache-2.0 核心增加不必要义务"
+    alternative: "httpx + GitHub REST API（本 BOM 采用）"
+
+  - name: "python-telegram-bot"
+    license_spdx: "LGPL-3.0"
+    reason: "首版只需通用 Webhook；引入 LGPL 依赖收益低"
+    alternative: "直接 HTTPS 调用 Bot API（如未来需要）"
+
+  - name: "TruffleHog"
+    license_spdx: "AGPL-3.0"
+    reason: "AGPL 网络使用条款与强 copyleft；不适合作为核心依赖"
+    alternative: "detect-secrets (Apache-2.0) + GitHub secret scanning"
+
+  - name: "无 LICENSE 的 GitHub Trending 抓取器"
+    license_spdx: "UNLICENSED"
+    reason: "无许可证即保留所有权利；不得复制代码、解析规则或文档"
+    alternative: "GitHub Search API + 自建排序规则"
+
+  - name: "无 LICENSE 的 awesome-* 清单"
+    license_spdx: "UNLICENSED / 混合"
+    reason: "清单编排可能受版权保护；分类体系不应直接复制"
+    alternative: "自建 categories 分类法与标签"
+
+  - name: "Stack Overflow 代码片段"
+    license_spdx: "CC-BY-SA-4.0"
+    reason: "ShareAlike 与 Apache-2.0 分发不兼容；片段仍可能受版权保护"
+    alternative: "按需求独立实现；或保留署名并评估隔离方案"
+
+  - name: "FastGithub 等网络加速/代理工具"
+    license_spdx: "各上游不同（且涉及当地法律）"
+    reason: "项目定位为发现与摘要工具，不提供、不分发、不运营网络通道"
+    alternative: "仅保留用户自备端点的配置接口；无默认值、无实现"
+
+no_license_policy:
+  - "无 LICENSE = 保留所有权利：不复制代码、配置、README、图片、数据集。"
+  - "只可链接到公开仓库，或按对方公开 API 条款调用。"
+  - "需要借鉴时，基于功能需求做 clean-room 实现，并记录来源与日期。"
+  - "AI 生成代码如与上游代码高度相似，应按疑似复制处理，重写并留痕。"
+
+open_questions:
+  - id: "name-trademark"
+    question: "RePoDigest 为自造名；是否已完成商标、域名与 GitHub 品牌规范初筛？README 仍需显著标注非官方。"
+    owner: "human/legal"
+    blocking: false
+  - id: "dsh-sdk-license"
+    question: "DSH 插件 SDK/清单规范的许可证与版本？未核对前只做 CLI 薄适配。"
+    owner: "human/engineering"
+    blocking: false
+  - id: "gitleaks-action-terms"
+    question: "是否使用 gitleaks-action？其组织使用条款是否与 MIT CLI 不同？"
+    owner: "human/engineering"
+    blocking: false
+  - id: "ai-provider-terms"
+    question: "默认文档示例指向哪类 OpenAI-compatible 服务？需核对数据跨境与训练使用条款。"
+    owner: "human/legal"
+    blocking: false
+  - id: "china-legal-review"
+    question: "公开传播前，就《网络安全法》《数据安全法》《个人信息保护法》《著作权法》及 GitHub ToS 做一次人工复核。"
+    owner: "human/legal"
+    blocking: true

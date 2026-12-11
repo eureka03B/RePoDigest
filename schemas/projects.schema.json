@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/repodigest/projects.schema.json",
+  "title": "RePoDigest projects.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "generated_at", "items"],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/project"
+      }
+    }
+  },
+  "$defs": {
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "full_name",
+        "html_url",
+        "category",
+        "score",
+        "stars",
+        "summary_original",
+        "translated",
+        "discovered_at",
+        "source"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+        },
+        "full_name": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+        },
+        "html_url": {
+          "type": "string",
+          "pattern": "^https://github\\.com/"
+        },
+        "display_url": {
+          "type": "string",
+          "pattern": "^https?://"
+        },
+        "description": {
+          "type": ["string", "null"],
+          "maxLength": 1000
+        },
+        "summary_original": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "summary_zh": {
+          "type": ["string", "null"],
+          "maxLength": 500
+        },
+        "translated": {
+          "type": "boolean"
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "stars": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "language": {
+          "type": ["string", "null"],
+          "maxLength": 40
+        },
+        "topics": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "uniqueItems": true,
+          "maxItems": 20
+        },
+        "pushed_at": {
+          "type": ["string", "null"],
+          "format": "date-time"
+        },
+        "discovered_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "source": {
+          "enum": ["github_search"]
+        },
+        "license_spdx": {
+          "type": ["string", "null"],
+          "maxLength": 80
+        },
+        "ai_status": {
+          "enum": ["ok", "fallback", "disabled"]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "translated": {
+                "const": true
+              }
+            },
+            "required": ["translated"]
+          },
+          "then": {
+            "properties": {
+              "summary_zh": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

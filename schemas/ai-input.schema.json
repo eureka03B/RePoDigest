@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/repodigest/ai-input.schema.json",
+  "title": "RePoDigest AI input payload",
+  "description": "Minimal repository metadata sent to the optional AI provider. README bodies, source code and secrets are intentionally absent.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["repo", "allowed_categories", "translate", "max_summary_chars"],
+  "properties": {
+    "repo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "description",
+        "topics",
+        "language",
+        "stars",
+        "url",
+        "search_category",
+        "rule_score"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "topics": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "uniqueItems": true,
+          "maxItems": 20
+        },
+        "language": {
+          "type": ["string", "null"],
+          "maxLength": 40
+        },
+        "stars": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://github\\.com/"
+        },
+        "search_category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "rule_score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "allowed_categories": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 30,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{1,39}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          }
+        }
+      }
+    },
+    "translate": {
+      "type": "boolean"
+    },
+    "max_summary_chars": {
+      "type": "integer",
+      "minimum": 40,
+      "maximum": 500
+    }
+  }
+}

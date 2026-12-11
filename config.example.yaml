@@ -1,0 +1,75 @@
+# RePoDigest runtime configuration (example)
+# Copy to config.yaml and edit. NEVER put secrets in this file:
+# tokens, API keys and webhook URLs belong in environment variables / GitHub Secrets.
+version: 1
+timezone: "Asia/Shanghai"
+
+paths:
+  data_dir: "data"
+  database: "data/repodigest.sqlite3"
+  projects_json: "data/projects.json"
+  public_json: "web/data/projects.json"
+
+discovery:
+  lookback_days: 14
+  per_page: 30
+  max_pages_per_category: 1
+  request_interval_seconds: 2.5
+  timeout_seconds: 20
+  max_retries: 3
+  sort: "stars"
+  order: "desc"
+  user_agent: "RePoDigest/0.3 (+https://github.com/<your-org>/RePoDigest)"
+
+filters:
+  min_stars: 300
+  max_age_days: 30
+  exclude_archived: true
+  exclude_forks: true
+  blocked_owners: []
+  blocked_repos: []
+
+ai:
+  # Optional AI enrichment. Enable only after configuring AI_* environment variables.
+  enabled: false
+  provider: "openai-compatible"
+  base_url_env: "AI_BASE_URL"
+  api_key_env: "AI_API_KEY"
+  model_env: "AI_MODEL"
+  translate: true
+  max_candidates: 10
+  timeout_seconds: 60
+  max_summary_chars: 280
+  description_chars: 500
+  fallback: "rule"
+
+digest:
+  max_items: 10
+  min_score: 0.6
+  include_without_ai: true
+
+notify:
+  channels:
+    - "webhook"
+  webhook:
+    enabled: true
+    url_env: "WEBHOOK_URL"
+    hmac_secret_env: "WEBHOOK_HMAC_SECRET"
+    timeout_seconds: 15
+    max_items: 10
+
+# Optional display-link rewrite. Disabled by default.
+# This project does NOT provide or operate any proxy/VPN/mirror service.
+# If enabled, it only rewrites links shown in the UI; it never changes fetch paths.
+link_rewrite:
+  enabled: false
+  template: ""
+  allowed_schemes:
+    - "https"
+
+# V1 MCP adapter (read-only, local stdio).
+mcp:
+  enabled: true
+  transport: "stdio"
+  read_only: true
+  projects_json: "data/projects.json"

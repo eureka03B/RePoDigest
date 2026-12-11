@@ -1,0 +1,70 @@
+# RePoDigest category configuration (example)
+# Copy to categories.yaml and edit.
+#
+# Query placeholders:
+#   {min_stars}    -> category min_stars (or defaults.min_stars)
+#   {pushed_since} -> YYYY-MM-DD computed from discovery.lookback_days
+#
+# This is our own taxonomy; do not copy an unlicensed "awesome" list.
+version: 1
+defaults:
+  min_stars: 300
+  max_age_days: 30
+  per_category_limit: 10
+
+categories:
+  - id: "ai-agents"
+    name: "AI Agents / LLM 应用"
+    enabled: true
+    min_stars: 500
+    query: 'topic:ai-agents stars:>={min_stars} pushed:>={pushed_since} archived:false fork:false'
+    keywords:
+      - "agent"
+      - "llm"
+      - "rag"
+      - "tool-use"
+    ai_hint: "关注可落地的 Agent 框架、工具调用、评测与可观测性"
+
+  - id: "devtools"
+    name: "开发者工具"
+    enabled: true
+    min_stars: 300
+    query: 'topic:developer-tools stars:>={min_stars} pushed:>={pushed_since} archived:false fork:false'
+    keywords:
+      - "cli"
+      - "devtool"
+      - "productivity"
+    ai_hint: "关注 CLI、编辑器、构建、调试与效率工具"
+
+  - id: "data-infra"
+    name: "数据与基础设施"
+    enabled: true
+    min_stars: 300
+    query: 'topic:data-infrastructure stars:>={min_stars} pushed:>={pushed_since} archived:false fork:false'
+    keywords:
+      - "database"
+      - "streaming"
+      - "infrastructure"
+    ai_hint: "关注数据库、流处理、可观测性与基础设施工具"
+
+  - id: "web-frontend"
+    name: "Web 与前端"
+    enabled: true
+    min_stars: 300
+    query: 'topic:frontend stars:>={min_stars} pushed:>={pushed_since} archived:false fork:false'
+    keywords:
+      - "web"
+      - "frontend"
+      - "ui"
+    ai_hint: "关注框架、组件、构建工具与 Web 平台能力"
+
+  - id: "security"
+    name: "安全"
+    enabled: true
+    min_stars: 300
+    query: 'topic:security stars:>={min_stars} pushed:>={pushed_since} archived:false fork:false'
+    keywords:
+      - "security"
+      - "supply-chain"
+      - "privacy"
+    ai_hint: "关注供应链安全、隐私、审计与防御工具"

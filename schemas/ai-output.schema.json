@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/repodigest/ai-output.schema.json",
+  "title": "RePoDigest AI enrichment result",
+  "description": "Structured output requested from the optional AI provider for one repository. Summaries must be abstractive, short, and link back to the source.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "category",
+    "score",
+    "summary_original",
+    "translated",
+    "summary_zh"
+  ],
+  "properties": {
+    "category": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "score": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "summary_original": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 400
+    },
+    "translated": {
+      "type": "boolean"
+    },
+    "summary_zh": {
+      "type": ["string", "null"],
+      "maxLength": 400
+    },
+    "reason": {
+      "type": "string",
+      "maxLength": 200
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "translated": {
+            "const": true
+          }
+        },
+        "required": ["translated"]
+      },
+      "then": {
+        "properties": {
+          "summary_zh": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "translated": {
+            "const": false
+          }
+        },
+        "required": ["translated"]
+      },
+      "then": {
+        "properties": {
+          "summary_zh": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ]
+}
