@@ -20,7 +20,7 @@ project:
   publishes_binaries: false
   bundles_accelerator: false
   core_contract: "CLI + versioned JSON; agent-neutral"
-  repository: "https://github.com/<your-org>/RePoDigest"
+  repository: "https://github.com/eureka03B/RePoDigest"
 
 policy:
   allowed_in_core:

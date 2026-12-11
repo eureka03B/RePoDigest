@@ -46,8 +46,8 @@ dev = [
 repodigest = "pipeline.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/<your-org>/RePoDigest"
-Issues = "https://github.com/<your-org>/RePoDigest/issues"
+Homepage = "https://github.com/eureka03B/RePoDigest"
+Issues = "https://github.com/eureka03B/RePoDigest/issues"
 
 [tool.setuptools]
 packages = ["pipeline", "adapters", "adapters.mcp"]
