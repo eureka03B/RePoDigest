@@ -80,8 +80,8 @@ python -m unittest discover -s tests -v
 PR 第一波 CI（`.github/workflows/ci.yml`）：
 
 - Python 3.11 / 3.12 矩阵；
-- 配置 Schema 校验、编译、59 项单元/端到端测试、`--dry-run`；
-- 独立 MCP import job；
+- 配置 Schema 校验、编译、52 项核心单元/端到端测试、`--dry-run`；
+- **MCP/Agent API 测试第一波暂停**（代码保留，检查不启用）；
 - 不注入 Secrets、不调用真实 GitHub/AI、不做 Pages 部署。
 
 第一波测试的完整记录见 [`docs/TESTING.md`](docs/TESTING.md)。

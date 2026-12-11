@@ -122,7 +122,7 @@ flowchart LR
 
 ### GitHub Actions（阶段 3/4）
 
-- `ci.yml`：`pull_request` / `push main`；Python 3.11/3.12 矩阵，配置校验、编译、单测、`--dry-run`、MCP import；不注入 Secrets；
+- `ci.yml`：`pull_request` / `push main`；Python 3.11/3.12 矩阵，配置校验、编译、52 项核心单测、`--dry-run`；MCP/Agent API 检查第一波暂停；不注入 Secrets；
 - `daily.yml`：`schedule` + `workflow_dispatch`；
 - 顶层 `permissions: contents: read`；
 - 部署 job 才申请 `pages: write` / `id-token: write`；
