@@ -84,6 +84,8 @@ PR 第一波 CI（`.github/workflows/ci.yml`）：
 - 独立 MCP import job；
 - 不注入 Secrets、不调用真实 GitHub/AI、不做 Pages 部署。
 
+第一波测试的完整记录见 [`docs/TESTING.md`](docs/TESTING.md)。
+
 ### AI 摘要/翻译（可选）
 
 - 只对规则评分前 `ai.max_candidates` 个候选调用，控制成本；
