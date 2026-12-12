@@ -322,7 +322,6 @@ async function load() {
     els.generated.textContent = data.generated_at
       ? `生成于 ${formatDate(data.generated_at)}`
       : "暂无快照";
-    populateTopics();
     if (isSearchMode()) {
       await runSearch();
     } else {
