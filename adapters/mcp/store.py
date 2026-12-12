@@ -48,7 +48,7 @@ def _matches(item: dict[str, Any], query: str, category: str, min_stars: int) ->
 
     haystack = " ".join(
         str(item.get(key, "") or "")
-        for key in ("full_name", "description", "summary_original", "summary_zh")
+        for key in ("full_name", "description", "summary_original")
     )
     topics = item.get("topics", [])
     if isinstance(topics, list):

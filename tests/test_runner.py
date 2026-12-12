@@ -70,8 +70,6 @@ class FakeAI:
             candidate,
             score=0.97,
             summary_original="AI-generated abstractive summary.",
-            summary_zh="AI 生成的中文摘要。",
-            translated=True,
             ai_status="ok",
         )
 
@@ -212,7 +210,6 @@ class RunnerTests(unittest.TestCase):
     def test_ai_enrichment_and_fallback(self):
         self.config["ai"]["enabled"] = True
         self.config["ai"]["max_candidates"] = 1
-        self.config["ai"]["translate"] = True
         self.config_path.write_text(
             yaml.safe_dump(self.config, allow_unicode=True), encoding="utf-8"
         )
@@ -232,13 +229,15 @@ class RunnerTests(unittest.TestCase):
             (self.root / "projects.json").read_text(encoding="utf-8")
         )
         self.assertEqual(document["items"][0]["ai_status"], "ok")
-        self.assertEqual(document["items"][0]["summary_zh"], "AI 生成的中文摘要。")
+        self.assertEqual(
+            document["items"][0]["summary_original"],
+            "AI-generated abstractive summary.",
+        )
 
 
     def test_ai_only_enriches_max_candidates(self):
         self.config["ai"]["enabled"] = True
         self.config["ai"]["max_candidates"] = 1
-        self.config["ai"]["translate"] = True
         self.config_path.write_text(
             yaml.safe_dump(self.config, allow_unicode=True), encoding="utf-8"
         )
@@ -279,7 +278,6 @@ class RunnerTests(unittest.TestCase):
             (self.root / "projects.json").read_text(encoding="utf-8")
         )
         self.assertEqual(document["items"][0]["ai_status"], "fallback")
-        self.assertEqual(document["items"][0]["translated"], False)
 
 if __name__ == "__main__":
     unittest.main()

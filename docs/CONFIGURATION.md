@@ -79,7 +79,6 @@ cp categories.example.yaml categories.yaml
 | `base_url_env` | `AI_BASE_URL` | 从该环境变量读取 Base URL |
 | `api_key_env` | `AI_API_KEY` | 从该环境变量读取 Key |
 | `model_env` | `AI_MODEL` | 从该环境变量读取模型名 |
-| `translate` | `true` | 翻译开关；false 时强制 `translated=false`、`summary_zh=null` |
 | `max_candidates` | `10` | 每次最多送给 AI 的候选数，控制成本；按规则分数取前 N |
 | `timeout_seconds` | `60` | AI 请求超时 |
 | `max_summary_chars` | `280` | 摘要最大字符数 |
@@ -88,7 +87,7 @@ cp categories.example.yaml categories.yaml
 
 > AI 已实现（阶段 3）。发送前会用 `schemas/ai-input.schema.json` 校验：只包含标题、截断描述、topics、语言、star 数、URL，不发送 README 全文、源码、Secrets 或用户隐私。
 >
-> 输出必须通过 `schemas/ai-output.schema.json`；任何字段不合法、未知 category、翻译开关不一致、超时或 HTTP 错误，都只让该条退回规则摘要，不阻塞整批。
+> 输出必须通过 `schemas/ai-output.schema.json`；任何字段不合法、未知 category、超时或 HTTP 错误，都只让该条退回规则摘要，不阻塞整批。
 
 ### 2.6 `digest`
 
@@ -189,7 +188,7 @@ query: 'topic:ai-agents stars:>={min_stars} pushed:>={pushed_since} archived:fal
 | 名称 | 类型 | 用途 | 存放 |
 |---|---|---|---|
 | `GITHUB_TOKEN` | Secret | GitHub Search API | Actions 自动注入；本地环境变量 |
-| `AI_API_KEY` | Secret | AI 摘要/翻译 | GitHub Secrets |
+| `AI_API_KEY` | Secret | AI 摘要 | GitHub Secrets |
 | `AI_BASE_URL` | Variable | OpenAI-compatible 端点 | Repository Variables |
 | `AI_MODEL` | Variable | 模型名 | Repository Variables |
 | `WEBHOOK_URL` | Secret | 推送地址 | GitHub Secrets |

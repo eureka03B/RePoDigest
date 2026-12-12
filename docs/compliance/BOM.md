@@ -110,7 +110,7 @@
 |---|---|---|---|---|
 | GitHub REST / Search API | GitHub API ToS | 项目发现 | 低频、限流、退避、可识别 User-Agent、缓存去重；不批量镜像、不转售、不实质替代 GitHub | **待复核** |
 | GitHub Actions | GitHub ToS | 定时任务 | 最小 `permissions`；不记录 Secrets；避免 `pull_request_target` 执行不可信代码 | 初步 |
-| AI 摘要/翻译服务 | 用户选择的服务商条款 | 分类/摘要/翻译 | 不内置默认服务商；只发最小字段；不发送 README 全文/Secrets；可关闭；失败降级 | **待复核** |
+| AI 摘要服务 | 用户选择的服务商条款 | 分类/摘要 | 不内置默认服务商；只发最小字段；不发送 README 全文/Secrets；可关闭；失败降级 | **待复核** |
 | 用户自备 Webhook | 用户自行负责 | 推送 | URL 可能含 token，必须放 Secrets；仅发摘要与链接 | 初步 |
 
 ---
@@ -181,7 +181,7 @@ link_rewrite:
 | 名称 | 用途 | 存放 | 范围/备注 |
 |---|---|---|---|
 | `GITHUB_TOKEN` | GitHub API | Actions 自动注入 | 默认 `contents: read`；不用 PAT |
-| `AI_API_KEY` | AI 摘要/翻译 | GitHub Secrets | 可选；未配置则关闭 AI |
+| `AI_API_KEY` | AI 摘要 | GitHub Secrets | 可选；未配置则关闭 AI |
 | `AI_BASE_URL` / `AI_MODEL` | AI 端点与模型 | Repository Variables | 非密钥，但避免写入内网地址 |
 | `WEBHOOK_URL` | 推送 | GitHub Secrets | URL 可能含 token，按密钥处理 |
 | `WEBHOOK_HMAC_SECRET` | 可选签名 | GitHub Secrets | 若启用签名则必填 |

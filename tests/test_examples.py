@@ -24,26 +24,24 @@ class ExampleValidationTests(unittest.TestCase):
         validator = Draft202012Validator(load_schema("projects.schema.json"))
         self.assertEqual(list(validator.iter_errors(document)), [])
 
-    def test_ai_output_schema_accepts_translated_payload(self) -> None:
+    def test_ai_output_schema_accepts_original_summary(self) -> None:
         validator = Draft202012Validator(load_schema("ai-output.schema.json"))
         document = {
             "category": "ai-agents",
             "score": 0.82,
             "summary_original": "A compact agent runtime with tool calling.",
-            "translated": True,
-            "summary_zh": "一个支持工具调用的轻量 Agent 运行时。",
             "reason": "Fits the agent category and is actively maintained.",
         }
         self.assertEqual(list(validator.iter_errors(document)), [])
 
-    def test_ai_output_schema_rejects_missing_translation(self) -> None:
+    def test_ai_output_schema_rejects_translation_fields(self) -> None:
         validator = Draft202012Validator(load_schema("ai-output.schema.json"))
         document = {
             "category": "ai-agents",
             "score": 0.82,
             "summary_original": "A compact agent runtime with tool calling.",
             "translated": True,
-            "summary_zh": None,
+            "summary_zh": "不应再出现翻译字段",
         }
         self.assertNotEqual(list(validator.iter_errors(document)), [])
 

@@ -5,7 +5,11 @@
   "description": "Minimal repository metadata sent to the optional AI provider. README bodies, source code and secrets are intentionally absent.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["repo", "allowed_categories", "translate", "max_summary_chars"],
+  "required": [
+    "repo",
+    "allowed_categories",
+    "max_summary_chars"
+  ],
   "properties": {
     "repo": {
       "type": "object",
@@ -46,7 +50,10 @@
           "maxItems": 20
         },
         "language": {
-          "type": ["string", "null"],
+          "type": [
+            "string",
+            "null"
+          ],
           "maxLength": 40
         },
         "stars": {
@@ -76,7 +83,10 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "name"],
+        "required": [
+          "id",
+          "name"
+        ],
         "properties": {
           "id": {
             "type": "string",
@@ -89,9 +99,6 @@
           }
         }
       }
-    },
-    "translate": {
-      "type": "boolean"
     },
     "max_summary_chars": {
       "type": "integer",

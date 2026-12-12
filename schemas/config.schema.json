@@ -28,7 +28,12 @@
     "paths": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["data_dir", "database", "projects_json", "public_json"],
+      "required": [
+        "data_dir",
+        "database",
+        "projects_json",
+        "public_json"
+      ],
       "properties": {
         "data_dir": {
           "type": "string",
@@ -98,10 +103,17 @@
           "maximum": 5
         },
         "sort": {
-          "enum": ["stars", "forks", "updated"]
+          "enum": [
+            "stars",
+            "forks",
+            "updated"
+          ]
         },
         "order": {
-          "enum": ["asc", "desc"]
+          "enum": [
+            "asc",
+            "desc"
+          ]
         },
         "user_agent": {
           "type": "string",
@@ -167,7 +179,6 @@
         "base_url_env",
         "api_key_env",
         "model_env",
-        "translate",
         "max_candidates",
         "timeout_seconds",
         "max_summary_chars",
@@ -190,9 +201,6 @@
         "model_env": {
           "$ref": "#/$defs/env_name"
         },
-        "translate": {
-          "type": "boolean"
-        },
         "max_candidates": {
           "type": "integer",
           "minimum": 0,
@@ -214,14 +222,20 @@
           "maximum": 2000
         },
         "fallback": {
-          "enum": ["rule"]
+          "enum": [
+            "rule"
+          ]
         }
       }
     },
     "digest": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["max_items", "min_score", "include_without_ai"],
+      "required": [
+        "max_items",
+        "min_score",
+        "include_without_ai"
+      ],
       "properties": {
         "max_items": {
           "type": "integer",
@@ -241,12 +255,17 @@
     "notify": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["channels", "webhook"],
+      "required": [
+        "channels",
+        "webhook"
+      ],
       "properties": {
         "channels": {
           "type": "array",
           "items": {
-            "enum": ["webhook"]
+            "enum": [
+              "webhook"
+            ]
           },
           "minItems": 1,
           "maxItems": 1,
@@ -289,7 +308,11 @@
     "link_rewrite": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["enabled", "template", "allowed_schemes"],
+      "required": [
+        "enabled",
+        "template",
+        "allowed_schemes"
+      ],
       "properties": {
         "enabled": {
           "type": "boolean"
@@ -316,7 +339,9 @@
                 "const": true
               }
             },
-            "required": ["enabled"]
+            "required": [
+              "enabled"
+            ]
           },
           "then": {
             "properties": {
@@ -333,7 +358,12 @@
     "mcp": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["enabled", "transport", "read_only", "projects_json"],
+      "required": [
+        "enabled",
+        "transport",
+        "read_only",
+        "projects_json"
+      ],
       "properties": {
         "enabled": {
           "type": "boolean"
