@@ -2,11 +2,12 @@
 
 `web/` 是 `python -m pipeline serve` 使用的静态资源：
 
-- `index.html`：排名表、GitHub topics 标签栏、搜索框；
+- `index.html`：排名表、全站搜索框与排序；
 - `app.js`：读取 `/api/projects` 展示精选排名；搜索框调用 `/api/search` 查询 GitHub 全站；双击排名行复制项目 URL；
 - `styles.css`：响应式深色排名表样式。
 
-精选按“排名 / 项目名称 / 项目简介与功能”竖向展示；分类使用 GitHub repository topics，以 `#topic` 标签形式筛选。
+精选按“排名 / 项目名称 / 项目简介与功能”竖向展示，固定展示快照中的全部项目。
+不提供 GitHub 标签筛选、显示数量或标签搜索控件。
 
 运行：
 

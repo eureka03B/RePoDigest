@@ -365,7 +365,7 @@ def run_digest(
         store.write_projects(
             items,
             generated_at=current,
-            limit=max(50, max_items),
+            limit=max_items,
         )
 
         summary.status = "partial" if errors else "ok"

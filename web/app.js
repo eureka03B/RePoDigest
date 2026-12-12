@@ -1,9 +1,6 @@
 const state = {
   items: [],
   query: "",
-  tags: [],
-  limit: 10,
-  tagQuery: "",
   sort: "score",
   searchResults: [],
   searchStatus: "idle",
@@ -19,14 +16,10 @@ const els = {
   generated: document.getElementById("generated"),
   count: document.getElementById("count"),
   search: document.getElementById("search"),
-  limit: document.getElementById("limit"),
-  tagSearch: document.getElementById("tag-search"),
   sort: document.getElementById("sort"),
   refresh: document.getElementById("refresh"),
   message: document.getElementById("message"),
   ranking: document.getElementById("ranking"),
-  topics: document.getElementById("topics"),
-  topicFilter: document.querySelector(".topic-filter"),
   toast: document.getElementById("toast"),
 };
 
@@ -105,100 +98,9 @@ function tag(text, variant = "") {
   return span;
 }
 
-function topicFrequency() {
-  const counts = new Map();
-  for (const item of state.items) {
-    for (const topic of Array.isArray(item.topics) ? item.topics : []) {
-      counts.set(topic, (counts.get(topic) || 0) + 1);
-    }
-  }
-  return [...counts.entries()]
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .slice(0, 30);
-}
-
-function saveSettings() {
-  try {
-    localStorage.setItem(
-      "repodigest.settings",
-      JSON.stringify({ tags: state.tags, limit: state.limit }),
-    );
-  } catch (error) {
-    // localStorage may be unavailable in private contexts.
-  }
-}
-
-function loadSettings() {
-  try {
-    const raw = localStorage.getItem("repodigest.settings");
-    if (!raw) return;
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed.tags)) {
-      state.tags = parsed.tags.filter((tag) => typeof tag === "string");
-    }
-    if (Number.isFinite(parsed.limit)) {
-      state.limit = Math.max(1, Math.min(50, Number(parsed.limit)));
-    }
-  } catch (error) {
-    // Ignore malformed local settings.
-  }
-}
-
-function toggleTag(topic) {
-  state.tags = state.tags.includes(topic)
-    ? state.tags.filter((tag) => tag !== topic)
-    : [...state.tags, topic];
-  saveSettings();
-  populateTopics();
-  render();
-}
-
-function populateTopics() {
-  const query = state.tagQuery.trim().toLowerCase();
-  const allTopics = topicFrequency();
-  const topics = allTopics.filter(([topic]) => !query || topic.includes(query));
-  state.tags = state.tags.filter((tag) => allTopics.some(([topic]) => topic === tag));
-
-  els.topics.replaceChildren();
-
-  const all = document.createElement("button");
-  all.type = "button";
-  all.className = state.tags.length ? "topic-chip" : "topic-chip active";
-  all.textContent = "全部";
-  all.addEventListener("click", () => {
-    state.tags = [];
-    saveSettings();
-    populateTopics();
-    render();
-  });
-  els.topics.append(all);
-
-  for (const [topic] of topics) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = state.tags.includes(topic)
-      ? "topic-chip active"
-      : "topic-chip";
-    button.textContent = `#${topic}`;
-    button.addEventListener("click", () => toggleTag(topic));
-    els.topics.append(button);
-  }
-
-  if (!topics.length) {
-    const empty = document.createElement("span");
-    empty.className = "topic-empty";
-    empty.textContent = "没有匹配的 GitHub 标签";
-    els.topics.append(empty);
-  }
-}
-
 function curatedItems() {
   return state.items
-    .filter((item) => {
-      if (!state.tags.length) return true;
-      const topics = Array.isArray(item.topics) ? item.topics : [];
-      return state.tags.some((tag) => topics.includes(tag));
-    })
+    .slice()
     .sort((a, b) => {
       if (state.sort === "stars") {
         return Number(b.stars || 0) - Number(a.stars || 0);
@@ -207,8 +109,7 @@ function curatedItems() {
         return String(a.full_name || "").localeCompare(String(b.full_name || ""));
       }
       return Number(b.score || 0) - Number(a.score || 0);
-    })
-    .slice(0, state.limit);
+    });
 }
 
 function searchItems() {
@@ -243,15 +144,6 @@ function metaTags(item) {
     wrap.append(tag("AI", "ai"));
   } else if (item.ai_status === "fallback") {
     wrap.append(tag("规则回退", "muted"));
-  }
-  return wrap;
-}
-
-function projectTopics(item) {
-  const wrap = document.createElement("div");
-  wrap.className = "row-topics";
-  for (const topic of (Array.isArray(item.topics) ? item.topics : []).slice(0, 8)) {
-    wrap.append(tag(`#${topic}`, "topic"));
   }
   return wrap;
 }
@@ -297,8 +189,6 @@ function row(item, rank) {
     summary.textContent = item.summary_original;
     introCell.append(summary);
   }
-
-  introCell.append(projectTopics(item));
 
   const footer = document.createElement("div");
   footer.className = "row-foot";
@@ -346,10 +236,6 @@ function rankingTable(items) {
 
 function render() {
   const searching = isSearchMode();
-  els.limit.disabled = searching;
-  els.tagSearch.disabled = searching;
-  els.topicFilter.hidden = searching;
-
   const items = searching ? searchItems() : curatedItems();
   els.ranking.replaceChildren();
 
@@ -367,16 +253,12 @@ function render() {
     }
     setMessage(`搜索范围：GitHub 全站 · 关键词 “${state.query.trim()}”`);
   } else {
-    els.count.textContent = `${items.length} / ${state.items.length} 个精选`;
+    els.count.textContent = `${items.length} 个精选`;
     if (!state.items.length) {
       setMessage("还没有快照。先运行一次 digest。");
       return;
     }
-    setMessage(
-      state.tags.length
-        ? `按 GitHub 标签筛选：${state.tags.map((tag) => `#${tag}`).join(" ")}`
-        : "最近一次抓取的精选快照",
-    );
+    setMessage("最近一次抓取的精选快照");
   }
 
   if (!items.length) {
@@ -437,10 +319,6 @@ async function load() {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const data = await response.json();
     state.items = Array.isArray(data.items) ? data.items : [];
-    loadSettings();
-    state.limit = Math.max(1, Math.min(state.limit, state.items.length || 1));
-    els.limit.max = String(Math.max(1, state.items.length));
-    els.limit.value = String(state.limit);
     els.generated.textContent = data.generated_at
       ? `生成于 ${formatDate(data.generated_at)}`
       : "暂无快照";
@@ -468,30 +346,6 @@ els.search.addEventListener("input", () => {
     return;
   }
   searchTimer = setTimeout(runSearch, 450);
-});
-
-els.limit.addEventListener("input", () => {
-  const max = Math.max(1, state.items.length || 1);
-  state.limit = Math.max(1, Math.min(max, Number(els.limit.value) || 10));
-  saveSettings();
-  render();
-});
-
-els.tagSearch.addEventListener("input", () => {
-  state.tagQuery = els.tagSearch.value;
-  populateTopics();
-});
-
-els.tagSearch.addEventListener("keydown", (event) => {
-  if (event.key !== "Enter") return;
-  event.preventDefault();
-  const query = state.tagQuery.trim().toLowerCase();
-  const match = topicFrequency().find(([topic]) => topic.includes(query));
-  if (query && match) {
-    state.tagQuery = "";
-    els.tagSearch.value = "";
-    toggleTag(match[0]);
-  }
 });
 
 els.sort.addEventListener("change", () => {

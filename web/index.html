@@ -27,14 +27,6 @@
         <input id="search" type="search" placeholder="搜索整个 GitHub（至少 2 个字符）" autocomplete="off">
       </label>
       <label>
-        <span>显示数量</span>
-        <input id="limit" type="number" min="1" max="50" step="1" value="10" inputmode="numeric">
-      </label>
-      <label class="tag-search">
-        <span>标签搜索</span>
-        <input id="tag-search" type="search" placeholder="搜索 GitHub 标签，如 llm / cli" autocomplete="off">
-      </label>
-      <label>
         <span>排序</span>
         <select id="sort">
           <option value="score">分数</option>
@@ -43,11 +35,6 @@
         </select>
       </label>
       <button id="refresh" type="button">刷新</button>
-    </section>
-
-    <section class="topic-filter" aria-label="GitHub topics">
-      <span class="topic-label">GitHub 标签</span>
-      <div id="topics" class="topics"></div>
     </section>
 
     <main>

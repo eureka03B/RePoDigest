@@ -43,7 +43,7 @@ ai:
   fallback: "rule"
 
 digest:
-  max_items: 50
+  max_items: 10
   min_score: 0.6
   include_without_ai: true
 

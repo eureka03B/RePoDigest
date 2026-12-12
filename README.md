@@ -4,7 +4,7 @@
 
 RePoDigest 通过低频定时任务查询 GitHub 公开项目元数据，按 GitHub topics 与星标筛选，可选调用 AI 生成简短摘要；结果以本地只读排名表展示。它**不提供、不分发、不运营任何 VPN、代理、镜像或网络加速服务**。
 
-> **项目状态：v0.5 可编辑本地面板。** 已移除 MCP、Webhook 与推送功能；面板支持 GitHub 标签搜索、自选标签、显示数量、全站搜索和双击复制 URL。示例默认关闭 AI，配置 `AI_*` 环境变量并打开 `ai.enabled` 后启用。
+> **项目状态：v0.5 本地排名面板。** 已移除 MCP、Webhook 与推送功能；面板提供固定精选排名表、GitHub 全站搜索和双击复制 URL。示例默认关闭 AI，配置 `AI_*` 环境变量并打开 `ai.enabled` 后启用。
 
 ## 它做什么
 
@@ -13,7 +13,7 @@ RePoDigest 通过低频定时任务查询 GitHub 公开项目元数据，按 Git
 - 用 SQLite 去重，输出 `data/projects.json`；
 - 按 GitHub repository topics 归类，未命中时回落到搜索类别；
 - `python -m pipeline serve` 启动只绑定 loopback 的本地排名表面板；
-- 面板支持 `#topic` 标签筛选、标签搜索、显示数量、GitHub 全站搜索；
+- 面板提供固定精选排名表、GitHub 全站搜索；
 - 可选 AI 只处理规则筛出的前 N 个候选，输出经 JSON Schema 校验；
 - 所有 Token、AI Key 只走环境变量 / GitHub Secrets。
 
@@ -98,10 +98,8 @@ python -m pipeline serve --config config.yaml --json
 - 只绑定 `127.0.0.1` / `localhost` / `::1`，默认端口 `0` 自动选择空闲端口；
 - 精选快照只读 `data/projects.json`；文件不存在时显示空面板；
 - 排名表固定为“排名 / 项目名称 / 项目简介与功能”，竖向依次展示；
-- 每行展示完整 description、GitHub topics、Stars/Forks、language、license、homepage；
-- 分类使用 GitHub repository topics 的 `#topic` 标签形式；
-- 标签栏支持搜索 GitHub topics，并可多选标签筛选；
-- “显示数量”可调整当前展示条数，设置保存在浏览器 localStorage；
+- 每行展示完整 description、Stars/Forks、language、license、homepage；
+- 展示快照中的全部项目；不提供标签筛选、标签搜索或显示数量控件；
 - 搜索框调用 GitHub Search API，范围是整个 GitHub，不是只过滤精选；
 - 双击排名行复制项目 GitHub 规范 URL；
 - 不提供公网访问、自定义域名、GitHub Pages 或反向代理；

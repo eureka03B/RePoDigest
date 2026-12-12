@@ -23,7 +23,7 @@ cp categories.example.yaml categories.yaml
 | 类别星标阈值 | `categories[].min_stars` → `categories.defaults.min_stars` → `filters.min_stars` |
 | 类别时间窗口 | `categories[].max_age_days`（如配置）→ `categories.defaults.max_age_days` |
 | 每类候选上限 | `categories[].per_category_limit`（如配置）→ `categories.defaults.per_category_limit` |
-| 快照数量 | `digest.max_items` 控制写入 `projects.json` 的最大条数；面板默认显示 10 条，可在 UI 调整 |
+| 快照数量 | `digest.max_items` 控制写入 `projects.json` 的最大条数；面板展示全部快照 |
 
 > 这些规则已在 `pipeline/config.py` 实现，并由测试固定。
 
@@ -93,7 +93,7 @@ cp categories.example.yaml categories.yaml
 
 | 字段 | 默认 | 说明 |
 |---|---|---|
-| `max_items` | `50` | 快照最多保留项目数（面板默认显示 10，可调） |
+| `max_items` | `10` | 快照最多保留项目数（面板展示全部快照） |
 | `min_score` | `0.6` | AI/规则评分下限 |
 | `include_without_ai` | `true` | AI 关闭时是否仍输出规则筛选结果；false 则 selected=0 |
 
