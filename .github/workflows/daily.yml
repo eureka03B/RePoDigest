@@ -75,25 +75,5 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-  mcp-smoke:
-    name: mcp-adapter-import
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: "pip"
-
-      - name: Install MCP extra
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install -e ".[mcp]"
-
-      - name: Import MCP server (no network, no stdio run)
-        run: |
-          python -c "import adapters.mcp.server; print('MCP adapter import OK')"
+# MCP / Agent API tests are intentionally paused for the first wave.
+# The adapter code remains in the repository; re-enable this job after approval.

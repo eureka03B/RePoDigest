@@ -48,9 +48,17 @@ jobs:
         run: |
           python -m compileall -q pipeline adapters tests
 
-      - name: Run tests
+      - name: Run core tests (MCP/Agent API paused for first wave)
         run: |
-          python -m unittest discover -s tests -v
+          python -m unittest \
+            tests.test_examples \
+            tests.test_filters \
+            tests.test_github \
+            tests.test_notify \
+            tests.test_runner \
+            tests.test_store \
+            tests.test_ai \
+            -v
 
       - name: Dry-run (no network)
         run: |
@@ -60,25 +68,6 @@ jobs:
             --dry-run \
             --json
 
-  mcp-import:
-    name: mcp-import
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: "pip"
-
-      - name: Install MCP extra
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install -e ".[mcp]"
-
-      - name: Import MCP server
-        run: |
-          python -c "import adapters.mcp.server; print('MCP adapter import OK')"
+# MCP / Agent API tests are intentionally paused for the first wave.
+# Re-enable the optional extra install and import/functional checks only after
+# the agent API test scope is approved.
