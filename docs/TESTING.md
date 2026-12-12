@@ -46,12 +46,12 @@ conda run -n alpha python -m unittest \
 默认 5 个类别、真实 GitHub Search：
 
 ```text
-discovered=123 accepted=123 selected=42
+discovered=123 accepted=123 selected=10
 ai_attempted=0 ai_ok=0
 errors=[]
 ```
 
-`data/projects.json` 与 `web/data/projects.json` 各 42 条；旧 `summary_zh` / `translated` 字段已被清理。
+`data/projects.json` 与 `web/data/projects.json` 各 10 条；旧 `summary_zh` / `translated` 字段已被清理。
 
 使用 `nclear-stem/git-sync-tui` 作为单仓库 fixture 时：
 
@@ -64,12 +64,12 @@ SQLite repos=1 runs=2
 ## 3. 面板验证
 
 - 首页 HTTP 200；
-- `/api/projects` 返回 42 条；
+- `/api/projects` 返回 10 条；
 - `/api/search?q=langchain&limit=2` 返回 GitHub 实时结果；
 - 路径穿越 `/../../etc/passwd` 返回 404；
 - CSP / X-Frame-Options / Cache-Control 已设置；
 - `node --check web/app.js` 通过；
-- 排名表、`#topic` 标签、数量输入与 localStorage 设置已接入。
+- 排名表、全站搜索和双击复制已接入；不提供标签筛选、标签搜索或显示数量控件。
 
 浏览器视觉与双击复制交互未做无头浏览器截图验证；需人工打开本地 URL 确认。
 

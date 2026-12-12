@@ -10,7 +10,7 @@
 
 1. 用**低频定时任务**发现 GitHub 开源项目，而不是实时抓取；
 2. 类别、星标阈值、快照数量、AI 开关全部配置化；
-3. 按 GitHub repository topics 分类，前台以 `#topic` 标签筛选；
+3. 按 GitHub repository topics 做内部归类，不在前台提供标签筛选；
 4. 规则过滤在前，AI 摘要/精选在后，AI 不可用时降级；
 5. 核心是 CLI + 版本化 JSON；`serve` 提供只绑定 loopback 的只读排名表面板；
 6. 不内置、不分发、不运营任何网络通道或加速服务。
@@ -34,7 +34,7 @@ flowchart LR
     CLI --> JSON["data/projects.json"]
     CLI -. "可选：最小字段" .-> AI["AI API<br/>OpenAI-compatible"]
     JSON --> SERVE["pipeline serve<br/>loopback HTTP"]
-    SERVE --> WEB["排名表 / #topic 标签 / 全站搜索"]
+    SERVE --> WEB["排名表 / 全站搜索"]
     WEB <-->|"/api/search"| GH
 ```
 
@@ -59,7 +59,7 @@ flowchart LR
 | `pipeline/ai.py` | 可选 AI 分类/摘要、Schema 校验、逐条降级 |
 | `pipeline/serve.py` | loopback HTTP、`/api/projects`、`/api/search` |
 | `pipeline/link_rewrite.py` | 纯展示链接改写，默认关闭 |
-| `web/` | 排名表、topics 标签、搜索与设置（原生 HTML/CSS/JS） |
+| `web/` | 排名表、全站搜索与双击复制（原生 HTML/CSS/JS） |
 | `schemas/` | 配置/分类/AI 输入输出/项目输出 Schema |
 | `data/` | 生成的 JSON 与 SQLite；示例快照 |
 
@@ -72,7 +72,7 @@ flowchart LR
 5. **去重**：`repo_id` / `full_name` 写入 SQLite；同一轮保留最高分。
 6. **AI 摘要（可选）**：只处理规则前 N 个候选；输入/输出 JSON Schema；失败逐条退回规则摘要。
 7. **产出**：生成 `data/projects.json`（原子写），最多保留 `digest.max_items` 条。
-8. **展示**：`serve` 读取 JSON；前台按标签、数量、排序展示排名表；搜索框调用 GitHub 全站 API。
+8. **展示**：`serve` 读取 JSON；前台按排序展示固定排名表；搜索框调用 GitHub 全站 API。
 
 ## 5. 配置与代码分离
 
@@ -151,5 +151,5 @@ python -m pipeline serve --config config.yaml --json
 | 1 | 架构、配置、Schema、面板骨架 | ✅ |
 | 2 | GitHub Search → 过滤 → SQLite/JSON | ✅ |
 | 3 | 可选 AI 摘要与失败降级 | ✅ |
-| 4 | loopback 排名表、GitHub topics 标签、全站搜索 | ✅ |
+| 4 | loopback 排名表、全站搜索、双击复制 | ✅ |
 | 5 | 发布文档、lockfile、SBOM、发布检查清单 | 计划 |
