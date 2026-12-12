@@ -98,6 +98,7 @@ class CategoryConfig:
     query: str
     keywords: tuple[str, ...]
     ai_hint: str
+    topics: tuple[str, ...] = ()
 
     def query_for(self, pushed_since: str) -> str:
         formatted = self.query.replace("{min_stars}", str(self.min_stars)).replace(
@@ -164,6 +165,7 @@ def load_runtime(
                 query=raw["query"],
                 keywords=tuple(raw.get("keywords", [])),
                 ai_hint=raw.get("ai_hint", ""),
+                topics=tuple(raw.get("topics", [])),
             )
         )
 

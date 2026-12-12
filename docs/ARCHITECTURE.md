@@ -56,6 +56,7 @@ flowchart LR
 | `pipeline/runner.py` | 流水线编排、去重、推送、摘要输出 | 2 ✅ |
 | `pipeline/github.py` | Search API、限流、退避、条件请求 | 2 ✅ |
 | `pipeline/models.py` | `RepoMeta` / `Candidate` 领域对象 | 2 ✅ |
+| `pipeline/classify.py` | 按 GitHub repository topics 分类；无命中回落到搜索类别 | 4 ✅ |
 | `pipeline/filters.py` | 星标/时间/归档/fork/blocklist/关键词/规则评分 | 2 ✅ |
 | `pipeline/store.py` | SQLite 去重、状态、JSON 原子写出 | 2 ✅ |
 | `pipeline/ai.py` | AI 分类/摘要/翻译、结构化输出校验、逐条降级 | 3 ✅ |
@@ -73,7 +74,7 @@ flowchart LR
 1. **读取配置**：加载 `config.yaml` 与 `categories.yaml`，用 JSON Schema 校验；失败即退出，不产生半成品。
 2. **构造查询**：把 `{min_stars}`、`{pushed_since}` 填入每个类别的 GitHub Search 查询；串行执行，控制请求间隔。
 3. **拉取元数据**：只取公开仓库字段（`full_name`、`description`、`html_url`、`stars`、`language`、`topics`、`pushed_at`、`archived`、`fork`、`license`）；不拉 README 全文。
-4. **规则过滤**：星标、更新时间、归档、fork、owner/repo blocklist、关键词；规则过滤在 AI 之前，降低 token 成本。
+4. **规则过滤与分类**：星标、更新时间、归档、fork、owner/repo blocklist；按 GitHub topics 将仓库归到最匹配类别，无命中回落到搜索类别；规则过滤在 AI 之前。
 5. **去重**：以 `repo_id` / `full_name` 为主键写入 SQLite；`notified_at` 记录已推送项目；同一轮内按 `repo_id` 去重并保留最高分。
 6. **AI 增强（可选）**：只对规则前 N 个候选发送最小字段；输入输出均走 JSON Schema；超时、非 JSON、未知 category、翻译开关不一致时逐条退回规则摘要。
 7. **产出**：生成 `data/projects.json`（原子写）；按 `digest.max_items` 与 `min_score` 选取推送项。
@@ -123,7 +124,7 @@ flowchart LR
 
 ### GitHub Actions（阶段 3/4）
 
-- `ci.yml`：`pull_request` / `push main`；Python 3.11/3.12 矩阵，配置校验、编译、58 项核心单测、`--dry-run`；MCP/Agent API 检查第一波暂停；不注入 Secrets；
+- `ci.yml`：`pull_request` / `push main`；Python 3.11/3.12 矩阵，配置校验、编译、66 项核心单测、`--dry-run`；MCP/Agent API 检查第一波暂停；不注入 Secrets；
 - `daily.yml`：`schedule` + `workflow_dispatch`；
 - 顶层 `permissions: contents: read`；
 - 部署 job 才申请 `pages: write` / `id-token: write`；
@@ -147,7 +148,8 @@ python -m pipeline serve --config config.yaml --json
 ```
 
 - 只绑定 `127.0.0.1` / `localhost` / `::1`，默认端口 0 自动选择；
-- 只读 `data/projects.json`，无写入、无账号、无数据库；
+- 精选快照只读 `data/projects.json`；`/api/search` 调用 GitHub 全站搜索；
+- 无写入、无账号、无数据库；
 - 静态 HTML/CSS/JS 由 Python 标准库 `http.server` 提供；
 - 不部署 GitHub Pages、不绑定自定义域名、不做代理/隧道；
 - Agent 可后台启动并读取 stdout 第一行 JSON 中的 `url`。

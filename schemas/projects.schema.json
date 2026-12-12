@@ -83,6 +83,14 @@
           "type": "integer",
           "minimum": 0
         },
+        "forks": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "homepage": {
+          "type": ["string", "null"],
+          "maxLength": 500
+        },
         "language": {
           "type": ["string", "null"],
           "maxLength": 40

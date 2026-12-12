@@ -9,11 +9,17 @@ from __future__ import annotations
 
 import json
 import logging
+import os
+import time
+from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from threading import Thread
-from typing import Any
-from urllib.parse import urlparse
+from threading import Lock, Thread
+from typing import Any, Callable
+from urllib.parse import parse_qs, urlparse
+
+from .github import GitHubClient, GitHubError, GitHubRateLimitError
+from .models import RepoMeta
 
 LOG = logging.getLogger(__name__)
 
@@ -41,6 +47,7 @@ class _DashboardHTTPServer(ThreadingHTTPServer):
     ) -> None:
         self.data_path = data_path
         self.web_dir = web_dir
+        self.owner: Any = None
         super().__init__(address, _DashboardHandler)
 
 
@@ -49,8 +56,12 @@ class _DashboardHandler(BaseHTTPRequestHandler):
     sys_version = ""
 
     def do_GET(self) -> None:  # noqa: N802 - standard library API
-        path = urlparse(self.path).path
+        parsed = urlparse(self.path)
+        path = parsed.path
 
+        if path == "/api/search":
+            self._serve_search(parsed.query)
+            return
         if path == "/api/projects":
             self._serve_projects()
             return
@@ -75,6 +86,43 @@ class _DashboardHandler(BaseHTTPRequestHandler):
 
     def do_HEAD(self) -> None:  # noqa: N802 - standard library API
         self.do_GET()
+
+    def _serve_search(self, raw_query: str) -> None:
+        params = parse_qs(raw_query)
+        query = (params.get("q") or [""])[0].strip()
+        if len(query) < 2:
+            self._send_json(
+                400,
+                {"error": "search query must be at least 2 characters"},
+            )
+            return
+        if len(query) > 200:
+            self._send_json(
+                400,
+                {"error": "search query must be at most 200 characters"},
+            )
+            return
+        try:
+            limit = int((params.get("limit") or ["12"])[0])
+        except ValueError:
+            limit = 12
+        limit = max(1, min(limit, 20))
+
+        try:
+            payload = self.server.owner.search(query, limit)
+        except GitHubRateLimitError:
+            self._send_json(
+                429,
+                {"error": "GitHub rate limit reached; retry later"},
+            )
+            return
+        except GitHubError:
+            self._send_json(502, {"error": "GitHub search failed"})
+            return
+        except Exception:  # defensive boundary; never expose token/path
+            self._send_json(500, {"error": "search failed"})
+            return
+        self._send_json(200, payload)
 
     def _serve_projects(self) -> None:
         data_path: Path = self.server.data_path
@@ -133,6 +181,36 @@ class _DashboardHandler(BaseHTTPRequestHandler):
         LOG.debug("dashboard %s - %s", self.address_string(), format % args)
 
 
+def _search_item(repo: RepoMeta, discovered_at: str) -> dict[str, Any]:
+    description = repo.description
+    summary = " ".join((description or "").split())[:500]
+    if not summary:
+        summary = "No description provided."
+    return {
+        "id": repo.full_name,
+        "full_name": repo.full_name,
+        "html_url": repo.html_url,
+        "description": description,
+        "summary_original": summary,
+        "summary_zh": None,
+        "translated": False,
+        "category": "github-search",
+        "score": None,
+        "stars": repo.stars,
+        "forks": repo.forks,
+        "language": repo.language,
+        "topics": list(dict.fromkeys(repo.topics))[:20],
+        "homepage": repo.homepage,
+        "pushed_at": (
+            repo.pushed_at.isoformat() if repo.pushed_at is not None else None
+        ),
+        "discovered_at": discovered_at,
+        "source": "github_search",
+        "license_spdx": repo.license_spdx,
+        "ai_status": "disabled",
+    }
+
+
 class DashboardServer:
     """Own a loopback HTTP server; callers can read the URL before waiting."""
 
@@ -157,6 +235,64 @@ class DashboardServer:
         self.web_dir = Path(web_dir) if web_dir else WEB_DIR
         self._httpd: _DashboardHTTPServer | None = None
         self._thread: Thread | None = None
+        self._search_cache: dict[tuple[str, int], tuple[float, dict[str, Any]]] = {}
+        self._search_lock = Lock()
+        self._search_provider: Callable[[str, int], dict[str, Any]] | None = None
+
+    def set_search_provider(
+        self,
+        provider: Callable[[str, int], dict[str, Any]] | None,
+    ) -> None:
+        """Test hook; production uses the GitHub Search API."""
+
+        self._search_provider = provider
+
+    def search(self, query: str, limit: int) -> dict[str, Any]:
+        key = (query.casefold(), int(limit))
+        now = time.monotonic()
+        with self._search_lock:
+            cached = self._search_cache.get(key)
+            if cached is not None and now - cached[0] < 60:
+                return cached[1]
+
+        payload = (
+            self._search_provider(query, limit)
+            if self._search_provider is not None
+            else self._fetch_github_search(query, limit)
+        )
+        with self._search_lock:
+            self._search_cache[key] = (now, payload)
+        return payload
+
+    @staticmethod
+    def _fetch_github_search(query: str, limit: int) -> dict[str, Any]:
+        client = GitHubClient(
+            token=os.environ.get("GITHUB_TOKEN"),
+            user_agent="RePoDigest/0.4",
+            timeout_seconds=15,
+            max_retries=1,
+            min_interval_seconds=0,
+            max_wait_seconds=10,
+        )
+        try:
+            repos = client.search_page(
+                query,
+                sort="stars",
+                order="desc",
+                per_page=limit,
+            )
+        finally:
+            client.close()
+
+        discovered_at = datetime.now(timezone.utc).isoformat()
+        return {
+            "query": query,
+            "count": len(repos),
+            "items": [
+                _search_item(repo, discovered_at)
+                for repo in repos
+            ],
+        }
 
     @property
     def url(self) -> str:
@@ -171,6 +307,7 @@ class DashboardServer:
             data_path=self.data_path,
             web_dir=self.web_dir,
         )
+        self._httpd.owner = self
         self.port = int(self._httpd.server_address[1])
         self._thread = Thread(
             target=self._httpd.serve_forever,

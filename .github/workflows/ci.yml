@@ -58,6 +58,7 @@ jobs:
             tests.test_runner \
             tests.test_store \
             tests.test_ai \
+            tests.test_classify \
             tests.test_serve \
             -v
 
