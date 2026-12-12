@@ -272,8 +272,8 @@ components:
 
   - key: "github-actions-official"
     category: "ci-action"
-    name: "actions/checkout, actions/setup-python, actions/upload-artifact, actions/download-artifact, actions/configure-pages, actions/upload-pages-artifact, actions/deploy-pages, github/codeql-action"
-    version: "checkout v4, setup-python v5, upload-artifact v4, download-artifact v4, configure-pages v5, upload-pages-artifact v3, deploy-pages v4, codeql-action v3 (发布时 pin SHA)"
+    name: "actions/checkout, actions/setup-python, actions/upload-artifact, actions/download-artifact, github/codeql-action"
+    version: "checkout v4, setup-python v5, upload-artifact v4, download-artifact v4, codeql-action v3 (发布时 pin SHA)"
     license_spdx: "MIT"
     license_source: "https://github.com/actions/checkout/blob/main/LICENSE 等各仓库 LICENSE"
     usage: "ci-only"
@@ -350,20 +350,6 @@ components:
     obligations: "最小 permissions；不记录 Secrets；不使用 pull_request_target 执行不可信代码"
     verification: "metadata-only"
     fallback: "本地 cron / 其他 CI（配置模板）"
-
-  - key: "github-pages"
-    category: "external-service"
-    name: "GitHub Pages"
-    version: "n/a"
-    license_spdx: "GitHub Pages Terms (not OSS)"
-    license_source: "https://docs.github.com/en/pages/getting-started-with-github-pages/about-github-pages"
-    usage: "hosting"
-    distributed_by_us: false
-    modified: false
-    derivative_risk: "low"
-    obligations: "使用默认 github.io 域名；不绑定未备案自定义域名；静态内容仅元数据/链接/短摘要"
-    verification: "manual-review-required"
-    fallback: "任意静态托管（用户自选，自行合规）"
 
   - key: "ai-provider"
     category: "external-service"

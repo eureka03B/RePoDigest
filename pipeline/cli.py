@@ -20,6 +20,7 @@ from . import __version__
 from .config import ConfigError, load_runtime, load_yaml, validate_document
 from .notify import NotifyError
 from .runner import PipelineError, run_digest
+from .serve import DashboardServer
 from .store import StoreError
 
 
@@ -81,6 +82,33 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=Path("config.yaml"),
         help="runtime config YAML (default: config.yaml)",
+    )
+
+    serve = subparsers.add_parser(
+        "serve",
+        help="serve the read-only local dashboard on a loopback URL",
+    )
+    serve.add_argument(
+        "--config",
+        type=Path,
+        default=Path("config.yaml"),
+        help="runtime config YAML (default: config.yaml)",
+    )
+    serve.add_argument(
+        "--host",
+        default="127.0.0.1",
+        help="loopback host (default: 127.0.0.1)",
+    )
+    serve.add_argument(
+        "--port",
+        type=int,
+        default=0,
+        help="port; 0 chooses a free port (default: 0)",
+    )
+    serve.add_argument(
+        "--json",
+        action="store_true",
+        help="print the local URL as JSON before serving",
     )
     return parser
 
@@ -153,6 +181,59 @@ def main(argv: Sequence[str] | None = None) -> int:
         env = os.environ.copy()
         env["REPODIGEST_PROJECTS_JSON"] = str(config["mcp"]["projects_json"])
         return subprocess.call([sys.executable, "-m", "adapters.mcp"], env=env)
+
+    if args.command == "serve":
+        logging.basicConfig(
+            level=logging.INFO,
+            format="%(levelname)s %(message)s",
+            stream=sys.stderr,
+        )
+        try:
+            config = load_yaml(args.config)
+            errors = validate_document(config, "config.schema.json")
+        except ConfigError as exc:
+            print(f"config error: {exc}", file=sys.stderr)
+            return 2
+        if errors:
+            print("config is invalid:", file=sys.stderr)
+            for error in errors:
+                print(f"  - {error}", file=sys.stderr)
+            return 2
+
+        try:
+            server = DashboardServer(
+                config["paths"]["projects_json"],
+                host=str(args.host),
+                port=int(args.port),
+            )
+            url = server.start()
+        except (OSError, ValueError) as exc:
+            print(f"dashboard error: {exc}", file=sys.stderr)
+            return 1
+
+        try:
+            if args.json:
+                print(
+                    json.dumps(
+                        {
+                            "url": url,
+                            "host": server.host,
+                            "port": server.port,
+                            "data": config["paths"]["projects_json"],
+                        },
+                        ensure_ascii=False,
+                    ),
+                    flush=True,
+                )
+            else:
+                print(f"RePoDigest local dashboard: {url}", flush=True)
+                print("Press Ctrl+C to stop.", flush=True)
+            server.wait()
+        except KeyboardInterrupt:
+            print("\nstopping dashboard", file=sys.stderr)
+        finally:
+            server.stop()
+        return 0
 
     parser.error(f"unknown command: {args.command}")
     return 2

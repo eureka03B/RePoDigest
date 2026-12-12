@@ -5,4 +5,4 @@ the architecture document: the pipeline is the product core, while MCP/DSH are
 optional adapters around it.
 """
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"

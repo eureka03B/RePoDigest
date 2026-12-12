@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <title>RePoDigest · 本地精选</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <header class="hero">
+      <div>
+        <p class="eyebrow">RePoDigest / local digest</p>
+        <h1>本地精选</h1>
+        <p class="lede">只读面板：按类别、星标筛选最近一次抓取的 GitHub 项目。</p>
+      </div>
+      <div class="meta" id="meta">
+        <span id="generated">等待数据</span>
+        <span id="count"></span>
+      </div>
+    </header>
+
+    <section class="controls" aria-label="筛选">
+      <label class="search">
+        <span>搜索</span>
+        <input id="search" type="search" placeholder="仓库、摘要、topic" autocomplete="off">
+      </label>
+      <label>
+        <span>类别</span>
+        <select id="category">
+          <option value="">全部</option>
+        </select>
+      </label>
+      <label>
+        <span>最低 Stars</span>
+        <input id="min-stars" type="number" min="0" step="100" value="0" inputmode="numeric">
+      </label>
+      <label>
+        <span>排序</span>
+        <select id="sort">
+          <option value="score">分数</option>
+          <option value="stars">Stars</option>
+          <option value="name">名称</option>
+        </select>
+      </label>
+      <button id="refresh" type="button">刷新</button>
+    </section>
+
+    <main>
+      <p id="message" class="message" role="status"></p>
+      <section id="grid" class="grid" aria-live="polite"></section>
+    </main>
+
+    <footer>
+      本地只读 · 数据来自 GitHub 公开元数据 ·
+      <a href="https://github.com/eureka03B/RePoDigest" target="_blank" rel="noopener noreferrer">RePoDigest</a>
+    </footer>
+  </body>
+</html>

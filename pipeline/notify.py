@@ -81,7 +81,7 @@ class WebhookNotifier:
         ).encode("utf-8")
         headers = {
             "Content-Type": "application/json",
-            "User-Agent": "RePoDigest/0.3",
+            "User-Agent": "RePoDigest/0.4",
         }
         if self._secret:
             headers["X-RePoDigest-Signature"] = signature(self._secret, body)

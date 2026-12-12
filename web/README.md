@@ -1,12 +1,26 @@
-# Web 展示（阶段 4）
+# 本地面板
 
-静态页面读取 `data/projects.json`，支持按类别、星标筛选与排序。计划使用原生 HTML/CSS/JS，不引入前端框架。
+`web/` 是 `python -m pipeline serve` 使用的静态资源：
+
+- `index.html`：页面结构；
+- `app.js`：读取 `/api/projects`，按类别/最低 Stars/搜索/排序过滤；
+- `styles.css`：响应式深色样式。
+
+运行：
+
+```bash
+python -m pipeline serve --config config.yaml --json
+```
+
+`--json` 会在 stdout 输出一行：
+
+```json
+{"url": "http://127.0.0.1:54321/", "host": "127.0.0.1", "port": 54321}
+```
 
 边界：
 
-- 只展示项目元数据、GitHub 原始链接与 AI 短摘要；
-- 不代理 GitHub 页面、不嵌入第三方加速服务；
-- 可选 `link_rewrite` 仅改写展示链接，默认关闭，不改变抓取链路；
-- 部署优先 GitHub Pages 默认 `github.io` 域名，不绑定未备案自定义域名。
-
-实现与部署说明将在阶段 4 落地。
+- 只绑定 loopback，不监听 `0.0.0.0`；
+- 只读本地 `projects.json`，无写入接口；
+- 不代理 GitHub、不提供加速、不加载第三方统计/广告脚本；
+- 不部署 GitHub Pages，不绑定自定义域名。

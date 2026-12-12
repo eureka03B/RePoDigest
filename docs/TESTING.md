@@ -7,10 +7,10 @@
 
 | 项 | 值 |
 |---|---|
-| 日期 | 2026-12-11 |
+| 日期 | 2026-12-12 |
 | conda env | `alpha` |
 | Python | 3.12.16 |
-| RePoDigest | 0.3.0（editable） |
+| RePoDigest | 0.4.0（editable） |
 | httpx | 0.29.0 |
 | PyYAML | 6.0.4 |
 | jsonschema | 4.26.0 |
@@ -22,10 +22,10 @@
 ```bash
 conda run -n alpha python -m unittest \
   tests.test_examples tests.test_filters tests.test_github \
-  tests.test_notify tests.test_runner tests.test_store tests.test_ai -v
+  tests.test_notify tests.test_runner tests.test_store tests.test_ai   tests.test_serve -v
 ```
 
-结果：**52 项通过**。
+结果：**58 项通过**。
 
 覆盖：
 
@@ -35,9 +35,10 @@ conda run -n alpha python -m unittest \
 - SQLite 去重、`notified_at`、运行记录、JSON 合并与原子写入；
 - Webhook：HMAC、429/5xx 重试、URL 不泄漏；
 - AI：正常输出、翻译关闭、HTTP 503、非 JSON、Schema 不合法、未知类别、翻译开关不一致、`max_candidates` 上限、逐条降级；
-- runner：首次推送、二次运行去重、dry-run 不访问网络。
+- runner：首次推送、二次运行去重、dry-run 不访问网络；
+- 本地面板：只读首页/API、loopback 绑定、路径穿越 404、缺失快照空状态。
 
-完整套件共 59 项；本次按需求跳过 `tests/test_mcp_store.py` 的 7 项 MCP 测试。
+完整套件共 65 项；本次按需求跳过 `tests/test_mcp_store.py` 的 7 项 MCP 测试。
 
 ## 2. 真实 GitHub 仓库集成
 
@@ -83,7 +84,7 @@ conda run -n alpha python -B -m unittest discover -s . -v
 - **MCP / Agent API**：按需求跳过，未安装 `.[mcp]`，未运行 `pipeline mcp`；CI 第一波也暂停了 MCP/Agent API 检查；
 - **真实 Webhook 投递**：没有可用的 HTTPS 端点，HMAC/重试由 MockTransport 单元测试覆盖；
 - **真实 AI 厂商调用**：未完成；尝试的凭据被 DeepSeek 官方端点以 401 拒绝，未发送生成请求/未产生 token，Key 未写入仓库。AI 逻辑由 MockTransport 与 runner 降级测试覆盖；
-- **GitHub Actions PR 检查**：由本仓库 CI 执行 52 项核心测试，结果见 PR 页面；MCP/Agent API 检查暂停；
+- **GitHub Actions PR 检查**：由本仓库 CI 执行 58 项核心测试，结果见 PR 页面；MCP/Agent API 检查暂停；
 - **历史提交密钥扫描**：初始提交前做了当前文件扫描；完整历史扫描待发布门禁。
 
 ## 5. 已知环境注意

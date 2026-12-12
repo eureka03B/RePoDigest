@@ -2,9 +2,9 @@
 
 > **非官方项目**：RePoDigest 是一个开源的 GitHub 项目发现与定时摘要工具，与 GitHub、DeepSeek 及其关联公司无隶属或背书关系。
 
-RePoDigest 通过低频定时任务查询 GitHub 公开项目元数据，按自定义类别与星标阈值筛选，可选调用 AI 生成简短摘要/中文翻译，并输出静态 JSON、通用 Webhook 或 MCP 只读工具。它**不提供、不分发、不运营任何 VPN、代理、镜像或网络加速服务**。
+RePoDigest 通过低频定时任务查询 GitHub 公开项目元数据，按自定义类别与星标阈值筛选，可选调用 AI 生成简短摘要/中文翻译，并输出静态 JSON、通用 Webhook、本地只读面板或 MCP 只读工具。它**不提供、不分发、不运营任何 VPN、代理、镜像或网络加速服务**。
 
-> **项目状态：v0.3 阶段 3 AI 增强。** GitHub Search → 规则过滤 → SQLite/JSON 去重 → 可选 AI 摘要/翻译 → Webhook 已实现；MCP 只读 adapter 与 CLI 可用；静态 Web 在阶段 4 实现。示例默认关闭 AI，配置 `AI_*` 环境变量并打开 `ai.enabled` 后启用。
+> **项目状态：v0.4 本地只读面板。** GitHub Search → 规则过滤 → SQLite/JSON 去重 → 可选 AI 摘要/翻译 → Webhook 已实现；`serve` 可启动只绑定 loopback 的本地面板，并把 URL 交给 agent；不部署 GitHub Pages。示例默认关闭 AI。
 
 ## 它做什么
 
@@ -12,7 +12,7 @@ RePoDigest 通过低频定时任务查询 GitHub 公开项目元数据，按自�
 - 低频调用 GitHub Search API，规则过滤在前，AI 精选在后；
 - 用 SQLite/JSON 去重，输出 `data/projects.json`；
 - 通过用户自备的通用 Webhook 推送摘要；
-- 以静态页面展示（阶段 4）；
+- `python -m pipeline serve` 启动本地只读面板，agent 可读取 `--json` 输出的本地 URL；
 - 通过 MCP 暴露只读工具（V1），同时保留 CLI + JSON 契约，兼容多家 Agent；
 - 可选 AI 只处理规则筛出的前 N 个候选，输出经 JSON Schema 校验；
 - 所有 Token、AI Key、Webhook URL 只走环境变量 / GitHub Secrets。
@@ -38,7 +38,7 @@ RePoDigest/
 ├── pipeline/                     # 核心 CLI、GitHub 客户端、过滤、存储、推送
 ├── schemas/                      # 配置/分类/AI 输入输出/项目输出 Schema
 ├── tests/                        # 单元测试 + 假数据端到端测试
-├── web/                          # 静态展示（阶段 4）
+├── web/                          # 本地面板静态资源
 ├── categories.example.yaml
 ├── config.example.yaml
 ├── LICENSE                       # Apache-2.0
@@ -69,6 +69,9 @@ python -m pipeline run --config config.yaml --categories categories.yaml --dry-r
 python -m pipeline run --config config.yaml --categories categories.yaml --json
 
 # 输出：data/projects.json + data/repodigest.sqlite3（后者不入库）
+
+# 启动本地只读面板；--json 先输出 agent 可捕获的 URL
+python -m pipeline serve --config config.yaml --json
 ```
 
 运行测试：
@@ -80,11 +83,26 @@ python -m unittest discover -s tests -v
 PR 第一波 CI（`.github/workflows/ci.yml`）：
 
 - Python 3.11 / 3.12 矩阵；
-- 配置 Schema 校验、编译、52 项核心单元/端到端测试、`--dry-run`；
+- 配置 Schema 校验、编译、58 项核心单元/端到端测试、`--dry-run`；
 - **MCP/Agent API 测试第一波暂停**（代码保留，检查不启用）；
 - 不注入 Secrets、不调用真实 GitHub/AI、不做 Pages 部署。
 
 第一波测试的完整记录见 [`docs/TESTING.md`](docs/TESTING.md)。
+
+## 本地面板（推荐）
+
+```bash
+python -m pipeline serve --config config.yaml --json
+# {"url": "http://127.0.0.1:54321/", "host": "127.0.0.1", "port": 54321, ...}
+```
+
+- 只绑定 `127.0.0.1` / `localhost` / `::1`，默认端口 `0` 自动选择空闲端口；
+- 只读 `data/projects.json`；文件不存在时显示空面板；
+- 支持类别、最低 Stars、搜索和排序；
+- 不提供公网访问、自定义域名、GitHub Pages 或反向代理；
+- 不读取 Secrets，不做 SSRF/开放重定向。
+
+Agent 可以后台启动该命令，读取 stdout 第一行 JSON，把 `url` 交给用户。
 
 ### AI 摘要/翻译（可选）
 
