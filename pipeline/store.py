@@ -217,7 +217,7 @@ class Store:
             ) from exc
         if not isinstance(data, dict) or not isinstance(data.get("items"), list):
             raise StoreError("existing projects JSON has an unexpected shape")
-        legacy_keys = {"summary_zh", "translated"}
+        legacy_keys = {"summary_zh", "translated", "topics"}
         return [
             {key: value for key, value in item.items() if key not in legacy_keys}
             if isinstance(item, dict)

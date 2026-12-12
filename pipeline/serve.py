@@ -197,7 +197,6 @@ def _search_item(repo: RepoMeta, discovered_at: str) -> dict[str, Any]:
         "stars": repo.stars,
         "forks": repo.forks,
         "language": repo.language,
-        "topics": list(dict.fromkeys(repo.topics))[:20],
         "homepage": repo.homepage,
         "pushed_at": (
             repo.pushed_at.isoformat() if repo.pushed_at is not None else None

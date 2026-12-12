@@ -157,7 +157,6 @@ class AIEnricher:
                 "id": repo.full_name,
                 "name": repo.name,
                 "description": (repo.description or "")[: self._description_chars],
-                "topics": list(dict.fromkeys(repo.topics))[:20],
                 "language": repo.language,
                 "stars": repo.stars,
                 "url": repo.html_url,

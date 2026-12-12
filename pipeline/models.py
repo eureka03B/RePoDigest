@@ -57,7 +57,6 @@ class Candidate:
         if not summary:
             summary = "No description provided."
 
-        topics = list(dict.fromkeys(self.repo.topics))[:20]
         item: dict[str, Any] = {
             "id": self.repo.full_name,
             "full_name": self.repo.full_name,
@@ -69,7 +68,6 @@ class Candidate:
             "stars": int(self.repo.stars),
             "forks": int(self.repo.forks),
             "language": self.repo.language,
-            "topics": topics,
             "homepage": self.repo.homepage,
             "pushed_at": (
                 self.repo.pushed_at.isoformat()

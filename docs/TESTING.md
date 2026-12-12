@@ -1,6 +1,6 @@
 # 测试记录
 
-> 范围：RePoDigest 核心链路（GitHub 发现、规则过滤、topics 分类、SQLite/JSON 去重、AI 可选摘要、本地面板）。
+> 范围：RePoDigest 核心链路（GitHub 发现、规则过滤、SQLite/JSON 去重、AI 可选摘要、本地面板）。
 > v0.5 已移除 MCP、Webhook 与推送；项目为**非官方**工具，测试记录不构成法律意见。
 
 ## 测试环境
@@ -23,23 +23,22 @@
 conda run -n alpha python -m unittest \
   tests.test_examples tests.test_filters tests.test_github \
   tests.test_runner tests.test_store tests.test_ai \
-  tests.test_classify tests.test_serve -v
+  tests.test_serve -v
 ```
 
-结果：**57 项通过**。
+结果：**53 项通过**。
 
 覆盖：
 
 - GitHub Search 客户端：200/422/429/500、`Retry-After`、分页、字段解析、无 Token 请求；
 - 规则过滤：星标、时间、归档、fork、owner/repo blocklist；
-- GitHub topics 分类：最强 topic 命中、无命中回落、平局优先搜索类别；
 - SQLite 去重、运行记录、JSON 合并与原子写入；
 - AI：正常输出、HTTP 503、非 JSON、Schema 不合法、未知类别、`max_candidates` 上限、逐条降级；
 - 已移除 AI 翻译：翻译字段会被 Schema 拒绝；
 - 本地面板：首页/API、全站搜索端点、loopback 绑定、路径穿越 404、缺失快照空状态；
 - runner：两轮运行 SQLite 去重、dry-run 不访问网络。
 
-完整套件即 57 项（MCP 测试已随功能移除）。
+完整套件即 53 项（MCP 测试已随功能移除）。
 
 ## 2. 真实 GitHub 运行
 
@@ -87,8 +86,8 @@ conda run -n alpha python -B -m unittest discover -s . -v
 ## 5. 未覆盖项
 
 - 真实 AI 厂商调用：未完成（无有效 Key）；
-- 浏览器端排名表/标签搜索/双击复制的视觉与交互：需人工打开 URL；
-- GitHub Actions PR 检查：由本仓库 CI 执行 57 项核心测试；
+- 浏览器端排名表/双击复制的视觉与交互：需人工打开 URL；
+- GitHub Actions PR 检查：由本仓库 CI 执行 53 项核心测试；
 - 历史提交完整密钥扫描：待发布门禁。
 
 ## 6. 合规边界

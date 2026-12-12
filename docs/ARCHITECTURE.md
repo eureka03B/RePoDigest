@@ -1,6 +1,6 @@
 # RePoDigest 架构设计
 
-> 状态：v0.5。GitHub Search、规则过滤、topics 分类、SQLite/JSON 去重、可选 AI 摘要、loopback 排名表面板已实现。项目不包含 MCP、Webhook 或推送功能。
+> 状态：v0.5。GitHub Search、规则过滤、SQLite/JSON 去重、可选 AI 摘要、loopback 排名表面板已实现。项目不包含 MCP、Webhook 或推送功能。
 
 > 项目为非官方工具。本文不构成法律意见；许可证与合规判断见 [`compliance/LICENSE_DECISION.md`](compliance/LICENSE_DECISION.md)。
 
@@ -10,7 +10,6 @@
 
 1. 用**低频定时任务**发现 GitHub 开源项目，而不是实时抓取；
 2. 类别、星标阈值、快照数量、AI 开关全部配置化；
-3. 按 GitHub repository topics 做内部归类，不在前台提供标签筛选；
 4. 规则过滤在前，AI 摘要/精选在后，AI 不可用时降级；
 5. 核心是 CLI + 版本化 JSON；`serve` 提供只绑定 loopback 的只读排名表面板；
 6. 不内置、不分发、不运营任何网络通道或加速服务。
@@ -53,7 +52,6 @@ flowchart LR
 | `pipeline/config.py` | YAML 加载、Schema 校验、类别解析 |
 | `pipeline/runner.py` | 抓取、过滤、分类、AI、去重、JSON 编排 |
 | `pipeline/github.py` | Search API、限流、退避、元数据解析 |
-| `pipeline/classify.py` | 按 GitHub repository topics 分类，回落搜索类别 |
 | `pipeline/filters.py` | 星标/时间/归档/fork/blocklist/规则评分 |
 | `pipeline/store.py` | SQLite 去重、JSON 合并与原子写入 |
 | `pipeline/ai.py` | 可选 AI 分类/摘要、Schema 校验、逐条降级 |
@@ -68,7 +66,7 @@ flowchart LR
 1. **读取配置**：加载 `config.yaml` / `categories.yaml`，Schema 校验；失败即退出。
 2. **构造查询**：填充 `{min_stars}`、`{pushed_since}`，串行执行。
 3. **拉取元数据**：只取公开字段，不拉 README 全文。
-4. **规则过滤与分类**：星标、时间、归档、fork、blocklist；按 GitHub topics 归类，无命中回落搜索类别。
+4. **规则过滤**：星标、时间、归档、fork、blocklist；类别由配置查询决定。
 5. **去重**：`repo_id` / `full_name` 写入 SQLite；同一轮保留最高分。
 6. **AI 摘要（可选）**：只处理规则前 N 个候选；输入/输出 JSON Schema；失败逐条退回规则摘要。
 7. **产出**：生成 `data/projects.json`（原子写），最多保留 `digest.max_items` 条。
@@ -78,7 +76,7 @@ flowchart LR
 
 | 内容 | 位置 | 是否进仓库 |
 |---|---|---|
-| 类别、查询、星标阈值、topics | `categories.yaml` | 是（无密钥） |
+| 类别、查询、星标阈值 | `categories.yaml` | 是（无密钥） |
 | 全局参数、AI、链接改写、快照数量 | `config.yaml` | 是（无密钥） |
 | GitHub Token | `GITHUB_TOKEN` | 否 |
 | AI Key / Base URL / Model | `AI_API_KEY` / `AI_BASE_URL` / `AI_MODEL` | 否 |
@@ -101,7 +99,7 @@ flowchart LR
 
 ### GitHub Actions
 
-- `ci.yml`：`pull_request` / `push main`；Python 3.11/3.12；配置校验、编译、57 项核心测试、`--dry-run`；不注入 Secrets；
+- `ci.yml`：`pull_request` / `push main`；Python 3.11/3.12；配置校验、编译、53 项核心测试、`--dry-run`；不注入 Secrets；
 - `daily.yml`：定时抓取/生成快照并上传 artifact；不推送、不部署面板；
 - 顶层 `contents: read`；不写仓库。
 

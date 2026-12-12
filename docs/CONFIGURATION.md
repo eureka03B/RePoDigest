@@ -85,7 +85,7 @@ cp categories.example.yaml categories.yaml
 | `description_chars` | `500` | 发送给 AI 的描述截断长度 |
 | `fallback` | `rule` | AI 失败/超时/输出不合法时退回规则摘要 |
 
-> AI 已实现（阶段 3）。发送前会用 `schemas/ai-input.schema.json` 校验：只包含标题、截断描述、topics、语言、star 数、URL，不发送 README 全文、源码、Secrets 或用户隐私。
+> AI 已实现（阶段 3）。发送前会用 `schemas/ai-input.schema.json` 校验：只包含标题、截断描述、语言、star 数、URL，不发送 README 全文、源码、Secrets 或用户隐私。
 >
 > 输出必须通过 `schemas/ai-output.schema.json`；任何字段不合法、未知 category、超时或 HTTP 错误，都只让该条退回规则摘要，不阻塞整批。
 
@@ -127,18 +127,9 @@ cp categories.example.yaml categories.yaml
 | `min_stars` | 否 | 覆盖默认阈值 |
 | `query` | 是 | GitHub Search 查询模板 |
 | `keywords` | 否 | 辅助关键词（过滤/评分） |
-| `topics` | 否 | GitHub repository topics；用于跨类别重新分类，最多 20 个 |
 | `ai_hint` | 否 | 给 AI 的分类提示，不发送项目正文 |
 
-### 3.3 GitHub topics 分类
-
-每个类别可配置 `topics`。流水线抓取仓库后，会用仓库的 GitHub topics 与各类别
-topics 做精确匹配；命中数最多的类别优先，平局或完全未命中时保留搜索类别。
-
-因此同一个仓库即使从某个 topic 查询进入，也可能被展示到更贴切的类别下。
-topics 使用 GitHub 的小写连字符格式，例如 `ai-agents`、`developer-tools`。
-
-### 3.4 查询模板
+### 3.3 查询模板
 
 支持两个占位符：
 
