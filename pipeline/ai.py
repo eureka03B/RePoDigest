@@ -201,7 +201,7 @@ class AIEnricher:
                 headers={
                     "Authorization": f"Bearer {self._api_key}",
                     "Content-Type": "application/json",
-                    "User-Agent": "RePoDigest/0.3",
+                    "User-Agent": "RePoDigest/0.4",
                 },
                 json=body,
             )

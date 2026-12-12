@@ -8,7 +8,7 @@ on:
     - cron: "0 1 * * *"
   workflow_dispatch:
 
-# Least privilege: no repository writes, no Pages deployment in this workflow.
+# Least privilege: no repository writes; the dashboard is local-only, not deployed here.
 permissions:
   contents: read
 
@@ -65,7 +65,7 @@ jobs:
             --categories categories.yaml \
             --json
 
-      - name: Upload digest data (for inspection / Pages stage)
+      - name: Upload digest data (for inspection)
         uses: actions/upload-artifact@v4
         with:
           name: repodigest-data

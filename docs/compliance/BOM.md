@@ -98,7 +98,7 @@
 | detect-secrets | `>=1.5,<2` | Apache-2.0 | 发布前密钥扫描 | 仅 CI | 初步 |
 | gitleaks | `>=8.18` | MIT | 历史提交密钥扫描 | 只用 CLI；若用其 Action 需另核条款 | **待复核** |
 | pre-commit | `>=3.7` | MIT | 本地钩子 | 可选 | 初步 |
-| 官方 GitHub Actions | checkout v4；setup-python v5；upload-artifact v4；download-artifact v4；configure-pages v5；upload-pages-artifact v3；deploy-pages v4；codeql-action v3 | MIT | CI/Pages/代码扫描 | 实施时核对当前大版本，发布时 pin 完整 SHA | 初步 |
+| 官方 GitHub Actions | checkout v4；setup-python v5；upload-artifact v4；download-artifact v4；codeql-action v3 | MIT | CI/代码扫描 | 实施时核对当前大版本，发布时 pin 完整 SHA | 初步 |
 
 > Actions 的大版本会演进；上表是计划基线，不是长期承诺。发布时逐个核对官方仓库当前推荐版本，并固定到 commit SHA。
 
@@ -110,7 +110,6 @@
 |---|---|---|---|---|
 | GitHub REST / Search API | GitHub API ToS | 项目发现 | 低频、限流、退避、可识别 User-Agent、缓存去重；不批量镜像、不转售、不实质替代 GitHub | **待复核** |
 | GitHub Actions | GitHub ToS | 定时任务 | 最小 `permissions`；不记录 Secrets；避免 `pull_request_target` 执行不可信代码 | 初步 |
-| GitHub Pages | GitHub Pages Terms | 静态展示 | 默认 `github.io`；不绑定未备案自定义域名；只展示元数据/链接/短摘要 | **待复核** |
 | AI 摘要/翻译服务 | 用户选择的服务商条款 | 分类/摘要/翻译 | 不内置默认服务商；只发最小字段；不发送 README 全文/Secrets；可关闭；失败降级 | **待复核** |
 | 用户自备 Webhook | 用户自行负责 | 推送 | URL 可能含 token，必须放 Secrets；仅发摘要与链接 | 初步 |
 
@@ -181,7 +180,7 @@ link_rewrite:
 
 | 名称 | 用途 | 存放 | 范围/备注 |
 |---|---|---|---|
-| `GITHUB_TOKEN` | GitHub API / Pages | Actions 自动注入 | 默认 `contents: read`；部署 job 才加 `pages: write`、`id-token: write`；不用 PAT |
+| `GITHUB_TOKEN` | GitHub API | Actions 自动注入 | 默认 `contents: read`；不用 PAT |
 | `AI_API_KEY` | AI 摘要/翻译 | GitHub Secrets | 可选；未配置则关闭 AI |
 | `AI_BASE_URL` / `AI_MODEL` | AI 端点与模型 | Repository Variables | 非密钥，但避免写入内网地址 |
 | `WEBHOOK_URL` | 推送 | GitHub Secrets | URL 可能含 token，按密钥处理 |
@@ -204,7 +203,7 @@ link_rewrite:
 - [ ] 扫描当前文件 + 全部历史提交中的密钥
 - [ ] 检查 40+ 字符 token、URL 中的凭据、日志输出
 - [ ] 商标/名称人工复核（DSH、GitHub、DeepSeek）
-- [ ] 核对 GitHub API/Pages ToS 与 AI 服务商条款
+- [ ] 核对 GitHub API ToS 与 AI 服务商条款
 - [ ] 中国大陆法规人工复核（网络安全法/数据安全法/PIPL/著作权法）
 - [ ] README 放置 8 条必备声明与非官方标识
 

@@ -1,6 +1,6 @@
 # RePoDigest 架构设计
 
-> 状态：v0.3 阶段 3 AI 增强。GitHub Search、规则过滤、去重、Webhook 与可选 AI 摘要/翻译已实现；Web 在阶段 4。
+> 状态：v0.4 本地面板。GitHub Search、规则过滤、去重、Webhook、可选 AI 与只读 loopback 面板已实现。
 >
 > 项目为非官方工具。本文不构成法律意见；许可证与合规判断见 [`compliance/LICENSE_DECISION.md`](compliance/LICENSE_DECISION.md)。
 
@@ -36,7 +36,7 @@ flowchart LR
     CLI -. "可选：摘要" .-> WH["用户 Webhook"]
     JSON --> MCP["adapters/mcp<br/>只读 stdio"]
     MCP --> AGENT["MCP-compatible Agents"]
-    JSON --> WEB["web/<br/>静态页面（阶段 4）"]
+    JSON --> WEB["pipeline serve<br/>本地只读面板"]
     LR["link_rewrite<br/>默认关闭"] -. "仅展示链接" .-> WEB
 ```
 
@@ -60,10 +60,11 @@ flowchart LR
 | `pipeline/store.py` | SQLite 去重、状态、JSON 原子写出 | 2 ✅ |
 | `pipeline/ai.py` | AI 分类/摘要/翻译、结构化输出校验、逐条降级 | 3 ✅ |
 | `pipeline/notify.py` | 通用 Webhook、HMAC 签名、有界重试 | 2 ✅ |
-| `pipeline/link_rewrite.py` | 纯函数：展示链接改写（UI 阶段 4） | 2 ✅ |
+| `pipeline/link_rewrite.py` | 纯函数：展示链接改写（本地面板） | 4 ✅ |
 | `adapters/mcp/store.py` | 只读快照的过滤/排序纯函数 | 1 ✅ |
 | `adapters/mcp/server.py` | MCP stdio 工具封装 | 1 ✅ |
-| `web/` | 静态页面（原生 HTML/CSS/JS） | 4 |
+| `pipeline/serve.py` | 仅 loopback 的只读 HTTP 面板 + `/api/projects` | 4 ✅ |
+| `web/` | 本地面板静态资源（原生 HTML/CSS/JS） | 4 ✅ |
 | `schemas/` | 配置/分类/AI 输入输出/项目输出的 JSON Schema | 3 ✅ |
 | `data/` | 生成的 JSON 与 SQLite；示例快照 | 1 ✅ |
 
@@ -76,7 +77,7 @@ flowchart LR
 5. **去重**：以 `repo_id` / `full_name` 为主键写入 SQLite；`notified_at` 记录已推送项目；同一轮内按 `repo_id` 去重并保留最高分。
 6. **AI 增强（可选）**：只对规则前 N 个候选发送最小字段；输入输出均走 JSON Schema；超时、非 JSON、未知 category、翻译开关不一致时逐条退回规则摘要。
 7. **产出**：生成 `data/projects.json`（原子写）；按 `digest.max_items` 与 `min_score` 选取推送项。
-8. **推送/展示**：通用 Webhook 推送；MCP 读取同一 JSON；Web 在阶段 4 读取构建产物。
+8. **推送/展示**：通用 Webhook 推送；MCP 读取同一 JSON；`serve` 在 loopback 上提供只读面板。
 
 ## 5. 配置与代码分离
 
@@ -122,14 +123,13 @@ flowchart LR
 
 ### GitHub Actions（阶段 3/4）
 
-- `ci.yml`：`pull_request` / `push main`；Python 3.11/3.12 矩阵，配置校验、编译、52 项核心单测、`--dry-run`；MCP/Agent API 检查第一波暂停；不注入 Secrets；
+- `ci.yml`：`pull_request` / `push main`；Python 3.11/3.12 矩阵，配置校验、编译、58 项核心单测、`--dry-run`；MCP/Agent API 检查第一波暂停；不注入 Secrets；
 - `daily.yml`：`schedule` + `workflow_dispatch`；
 - 顶层 `permissions: contents: read`；
 - 部署 job 才申请 `pages: write` / `id-token: write`；
 - 不在日志打印 Secrets；不使用 `pull_request_target` 执行不可信代码；
 - 阶段 3：运行流水线（含可选 AI），上传 `data/` 与 `web/data/` 产物；
-- 阶段 4：把 `web/` + `data/projects.json` 组装为 Pages artifact，用 `upload-pages-artifact` / `deploy-pages` 部署；
-- 不把生成数据强推到仓库（避免 `contents: write`），优先 artifact 部署。
+- 不把生成数据强推到仓库（避免 `contents: write`）；`serve` 只在本机运行，不进 Actions。
 
 ### 本地
 
@@ -139,12 +139,18 @@ python -m pipeline run --config config.yaml --categories categories.yaml
 python -m adapters.mcp                                                     # 需要 .[mcp]
 ```
 
-### Web
+### 本地面板
 
-- 默认 GitHub Pages `github.io`；
-- 不绑定未备案自定义域名；
-- 纯静态，无后端、无数据库、无用户账号；
-- 不加载第三方统计/广告脚本。
+```bash
+python -m pipeline serve --config config.yaml --json
+# {"url": "http://127.0.0.1:54321/", ...}
+```
+
+- 只绑定 `127.0.0.1` / `localhost` / `::1`，默认端口 0 自动选择；
+- 只读 `data/projects.json`，无写入、无账号、无数据库；
+- 静态 HTML/CSS/JS 由 Python 标准库 `http.server` 提供；
+- 不部署 GitHub Pages、不绑定自定义域名、不做代理/隧道；
+- Agent 可后台启动并读取 stdout 第一行 JSON 中的 `url`。
 
 ## 8. 安全与失败处理
 
@@ -179,5 +185,5 @@ python -m adapters.mcp                                                     # 需
 | 1 | 架构、目录、配置、Schema、MCP 只读 adapter、Actions 骨架 | ✅ |
 | 2 | 最小闭环：GitHub Search → 过滤 → SQLite/JSON 去重 → Webhook | ✅ 本轮 |
 | 3 | AI 分类/摘要/翻译、结构化输出、失败降级 | ✅ 本轮 |
-| 4 | 静态 Web、Pages 部署、链接改写接口 | 下一步 |
+| 4 | 本地只读面板、Agent URL、链接改写接口 | ✅ 本轮 |
 | 5 | README/法务文档/发布检查清单 | 计划 |

@@ -43,7 +43,7 @@ cp categories.example.yaml categories.yaml
 | `data_dir` | `data` | 数据目录 |
 | `database` | `data/repodigest.sqlite3` | 去重/状态库 |
 | `projects_json` | `data/projects.json` | 主输出 |
-| `public_json` | `web/data/projects.json` | 阶段 4 静态页数据副本 |
+| `public_json` | `web/data/projects.json` | 本地面板数据副本 |
 
 ### 2.3 `discovery`
 
@@ -236,6 +236,9 @@ python -m pipeline run --config config.yaml --categories categories.yaml --dry-r
 
 # 实际运行；stdout 输出一行 JSON summary
 python -m pipeline run --config config.yaml --categories categories.yaml --json
+
+# 启动本地只读面板；stdout 第一行是可交给 agent 的 URL
+python -m pipeline serve --config config.yaml --json
 ```
 
 退出码：
@@ -251,11 +254,18 @@ python -m pipeline run --config config.yaml --categories categories.yaml --json
 输出与去重：
 
 - `data/projects.json`：当前精选快照，按分数排序并最多保留 50 条；`schemas/projects.schema.json` 校验后才原子写入；
-- `web/data/projects.json`：同一内容的公开副本，供阶段 4 静态页使用；
+- `web/data/projects.json`：同一内容的副本，供本地面板读取；
 - `data/repodigest.sqlite3`：本地去重/状态库，不提交；
 - 已成功 Webhook 推送的项目写入 `notified_at`，后续不会重复推送；
 - 同一轮内按 `repo_id` 去重，保留分数最高的类别；
 - JSON 会与旧快照合并，避免某天没有新项目时把页面清空。
+
+本地面板只绑定 loopback：
+
+- `--host` 只允许 `127.0.0.1` / `localhost` / `::1`；
+- `--port 0` 自动选择空闲端口；
+- 只读 `paths.projects_json`，不读取 Secrets；
+- 无公网监听、无自定义域名、无 Pages、无代理。
 
 Webhook 负载：
 
