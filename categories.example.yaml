@@ -23,6 +23,13 @@ categories:
       - "llm"
       - "rag"
       - "tool-use"
+    topics:
+      - "ai-agents"
+      - "llm"
+      - "rag"
+      - "agent"
+      - "generative-ai"
+      - "llmops"
     ai_hint: "关注可落地的 Agent 框架、工具调用、评测与可观测性"
 
   - id: "devtools"
@@ -33,6 +40,12 @@ categories:
     keywords:
       - "cli"
       - "devtool"
+      - "productivity"
+    topics:
+      - "developer-tools"
+      - "cli"
+      - "devtools"
+      - "terminal"
       - "productivity"
     ai_hint: "关注 CLI、编辑器、构建、调试与效率工具"
 
@@ -45,6 +58,12 @@ categories:
       - "database"
       - "streaming"
       - "infrastructure"
+    topics:
+      - "data-infrastructure"
+      - "database"
+      - "streaming"
+      - "data-engineering"
+      - "observability"
     ai_hint: "关注数据库、流处理、可观测性与基础设施工具"
 
   - id: "web-frontend"
@@ -56,6 +75,13 @@ categories:
       - "web"
       - "frontend"
       - "ui"
+    topics:
+      - "frontend"
+      - "web"
+      - "react"
+      - "vue"
+      - "svelte"
+      - "web-framework"
     ai_hint: "关注框架、组件、构建工具与 Web 平台能力"
 
   - id: "security"
@@ -67,4 +93,10 @@ categories:
       - "security"
       - "supply-chain"
       - "privacy"
+    topics:
+      - "security"
+      - "cybersecurity"
+      - "supply-chain"
+      - "privacy"
+      - "vulnerability"
     ai_hint: "关注供应链安全、隐私、审计与防御工具"

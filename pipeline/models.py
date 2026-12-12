@@ -31,6 +31,7 @@ class RepoMeta:
     license_spdx: str | None
     category: str = ""
     category_name: str = ""
+    homepage: str | None = None
 
 
 @dataclass(frozen=True)
@@ -70,8 +71,10 @@ class Candidate:
             "category": self.repo.category,
             "score": round(float(self.score), 4),
             "stars": int(self.repo.stars),
+            "forks": int(self.repo.forks),
             "language": self.repo.language,
             "topics": topics,
+            "homepage": self.repo.homepage,
             "pushed_at": (
                 self.repo.pushed_at.isoformat()
                 if self.repo.pushed_at is not None

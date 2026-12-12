@@ -13,7 +13,7 @@
       <div>
         <p class="eyebrow">RePoDigest / local digest</p>
         <h1>本地精选</h1>
-        <p class="lede">只读面板：按类别、星标筛选最近一次抓取的 GitHub 项目。</p>
+        <p class="lede">只读面板：浏览精选快照，搜索框连接 GitHub 全站；双击卡片复制链接。</p>
       </div>
       <div class="meta" id="meta">
         <span id="generated">等待数据</span>
@@ -24,7 +24,7 @@
     <section class="controls" aria-label="筛选">
       <label class="search">
         <span>搜索</span>
-        <input id="search" type="search" placeholder="仓库、摘要、topic" autocomplete="off">
+        <input id="search" type="search" placeholder="搜索整个 GitHub（至少 2 个字符）" autocomplete="off">
       </label>
       <label>
         <span>类别</span>
@@ -50,6 +50,7 @@
     <main>
       <p id="message" class="message" role="status"></p>
       <section id="grid" class="grid" aria-live="polite"></section>
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
     </main>
 
     <footer>

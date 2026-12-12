@@ -4,7 +4,15 @@ const state = {
   category: "",
   minStars: 0,
   sort: "score",
+  searchResults: [],
+  searchStatus: "idle",
+  searchError: "",
 };
+
+let searchTimer = null;
+let searchController = null;
+let lastSearch = "";
+let toastTimer = null;
 
 const els = {
   generated: document.getElementById("generated"),
@@ -16,6 +24,7 @@ const els = {
   refresh: document.getElementById("refresh"),
   message: document.getElementById("message"),
   grid: document.getElementById("grid"),
+  toast: document.getElementById("toast"),
 };
 
 function formatStars(value) {
@@ -25,6 +34,18 @@ function formatStars(value) {
     notation: "compact",
     maximumFractionDigits: 1,
   }).format(number);
+}
+
+function httpUrl(value) {
+  if (!value) return null;
+  try {
+    const url = new URL(value, window.location.origin);
+    return url.protocol === "http:" || url.protocol === "https:"
+      ? url.href
+      : null;
+  } catch (error) {
+    return null;
+  }
 }
 
 function formatDate(value) {
@@ -43,6 +64,35 @@ function formatDate(value) {
 function setMessage(text, error = false) {
   els.message.textContent = text;
   els.message.classList.toggle("error", error);
+}
+
+function toast(text) {
+  els.toast.textContent = text;
+  els.toast.classList.add("visible");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    els.toast.classList.remove("visible");
+  }, 1600);
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch (error) {
+    const textarea = document.createElement("textarea");
+    textarea.value = text;
+    textarea.setAttribute("readonly", "");
+    textarea.className = "copy-helper";
+    document.body.append(textarea);
+    textarea.select();
+    document.execCommand("copy");
+    textarea.remove();
+  }
+  toast("已复制 GitHub 链接");
+}
+
+function isSearchMode() {
+  return state.query.trim().length >= 2;
 }
 
 function tag(text, variant = "") {
@@ -67,21 +117,12 @@ function populateCategories() {
   }
 }
 
-function visibleItems() {
-  const query = state.query.trim().toLowerCase();
+function curatedItems() {
   return state.items
     .filter((item) => {
       if (state.category && item.category !== state.category) return false;
       if (Number(item.stars || 0) < state.minStars) return false;
-      if (!query) return true;
-      const haystack = [
-        item.full_name,
-        item.description,
-        item.summary_original,
-        item.summary_zh,
-        ...(Array.isArray(item.topics) ? item.topics : []),
-      ].join(" ").toLowerCase();
-      return haystack.includes(query);
+      return true;
     })
     .sort((a, b) => {
       if (state.sort === "stars") {
@@ -94,39 +135,84 @@ function visibleItems() {
     });
 }
 
+function searchItems() {
+  return [...state.searchResults].sort((a, b) => {
+    if (state.sort === "name") {
+      return String(a.full_name || "").localeCompare(String(b.full_name || ""));
+    }
+    return Number(b.stars || 0) - Number(a.stars || 0);
+  });
+}
+
 function card(item) {
   const article = document.createElement("article");
   article.className = "card";
+  article.title = "双击复制该项目的 GitHub 链接";
+  article.addEventListener("dblclick", (event) => {
+    event.preventDefault();
+    copyText(item.html_url || item.id || "");
+  });
 
   const head = document.createElement("div");
   head.className = "card-head";
 
   const link = document.createElement("a");
   link.className = "repo";
-  link.href = item.display_url || item.html_url || "#";
+  link.href = httpUrl(item.display_url || item.html_url) || "#";
   link.target = "_blank";
   link.rel = "noopener noreferrer";
   link.textContent = item.full_name || item.id || "unknown";
+  link.addEventListener("click", (event) => {
+    if (event.detail > 1) event.preventDefault();
+  });
 
   const score = document.createElement("span");
   score.className = "score";
-  score.textContent = Number(item.score || 0).toFixed(3);
+  if (typeof item.score === "number") {
+    score.textContent = item.score.toFixed(3);
+  } else {
+    score.textContent = "GitHub";
+  }
   head.append(link, score);
 
-  const summary = document.createElement("p");
-  summary.className = "summary";
-  summary.textContent = item.summary_zh
-    || item.summary_original
-    || item.description
-    || "暂无摘要";
+  const descriptionText = (item.description || "").trim();
+  const summaryText = (item.summary_zh || item.summary_original || "").trim();
+  if (descriptionText) {
+    const description = document.createElement("p");
+    description.className = "description";
+    description.textContent = descriptionText;
+    article.append(head, description);
+    if (summaryText && summaryText !== descriptionText) {
+      const summary = document.createElement("p");
+      summary.className = "summary";
+      summary.textContent = summaryText;
+      article.append(summary);
+    }
+  } else {
+    const summary = document.createElement("p");
+    summary.className = "summary";
+    summary.textContent = summaryText || "暂无摘要";
+    article.append(head, summary);
+  }
 
   const tags = document.createElement("div");
   tags.className = "tags";
+  if (item.category === "github-search") {
+    tags.append(tag("GitHub 全站搜索", "search"));
+  } else if (item.category) {
+    tags.append(tag(item.category));
+  }
   tags.append(
-    tag(item.category || "uncategorized"),
     tag(`★ ${formatStars(item.stars)}`),
-    tag(item.language || "unknown"),
+    tag(`Fork ${formatStars(item.forks)}`),
   );
+  if (item.language) tags.append(tag(item.language));
+  if (item.license_spdx) tags.append(tag(item.license_spdx));
+  if (Array.isArray(item.topics)) {
+    for (const topic of item.topics.slice(0, 6)) {
+      tags.append(tag(`#${topic}`, "topic"));
+    }
+  }
   if (item.translated) tags.append(tag("中文", "accent"));
   if (item.ai_status === "ok") {
     tags.append(tag("AI", "ai"));
@@ -136,29 +222,110 @@ function card(item) {
 
   const foot = document.createElement("div");
   foot.className = "card-foot";
-  foot.textContent = item.pushed_at ? `pushed ${formatDate(item.pushed_at)}` : "";
+  const pushed = document.createElement("span");
+  pushed.textContent = item.pushed_at ? `pushed ${formatDate(item.pushed_at)}` : "";
+  foot.append(pushed);
 
-  article.append(head, summary, tags, foot);
+  const homepageUrl = httpUrl(item.homepage);
+  if (homepageUrl) {
+    const homepage = document.createElement("a");
+    homepage.href = homepageUrl;
+    homepage.target = "_blank";
+    homepage.rel = "noopener noreferrer";
+    homepage.textContent = "项目主页";
+    homepage.className = "homepage";
+    foot.append(homepage);
+  }
+
+  article.append(tags, foot);
   return article;
 }
 
 function render() {
-  const items = visibleItems();
+  const searching = isSearchMode();
+  els.category.disabled = searching;
+  els.minStars.disabled = searching;
+
+  const items = searching ? searchItems() : curatedItems();
   els.grid.replaceChildren();
 
-  if (!items.length) {
+  if (searching) {
+    els.count.textContent = state.searchStatus === "ok"
+      ? `GitHub 搜索 · ${state.searchResults.length} 个结果`
+      : "GitHub 全站搜索";
+    if (state.searchStatus === "loading") {
+      setMessage("正在搜索 GitHub 全站…");
+      return;
+    }
+    if (state.searchStatus === "error") {
+      setMessage(`搜索失败：${state.searchError}`, true);
+      return;
+    }
+    setMessage(`搜索范围：GitHub 全站 · 关键词 “${state.query.trim()}”`);
+  } else {
+    els.count.textContent = `${state.items.length} 个精选`;
+    if (!state.items.length) {
+      setMessage("还没有快照。先运行一次 digest。");
+      return;
+    }
     setMessage(
-      state.items.length
-        ? "没有符合筛选条件的项目。"
-        : "还没有快照。先运行一次 digest。",
+      state.category || state.minStars
+        ? "按当前类别 / Stars 过滤精选快照"
+        : "最近一次抓取的精选快照",
     );
-    return;
   }
 
-  setMessage("");
+  if (!items.length) {
+    setMessage(searching ? "GitHub 没有返回匹配项目。" : "没有符合筛选条件的项目。");
+    return;
+  }
   for (const item of items) {
     els.grid.append(card(item));
   }
+}
+
+async function runSearch() {
+  const query = state.query.trim();
+  if (query.length < 2) {
+    searchController?.abort();
+    state.searchResults = [];
+    state.searchStatus = "idle";
+    state.searchError = "";
+    lastSearch = "";
+    render();
+    return;
+  }
+
+  if (query === lastSearch && state.searchStatus === "ok") {
+    render();
+    return;
+  }
+
+  searchController?.abort();
+  searchController = new AbortController();
+  state.searchStatus = "loading";
+  state.searchError = "";
+  render();
+
+  try {
+    const response = await fetch(
+      `/api/search?q=${encodeURIComponent(query)}&limit=12`,
+      { cache: "no-store", signal: searchController.signal },
+    );
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data.error || `HTTP ${response.status}`);
+    }
+    state.searchResults = Array.isArray(data.items) ? data.items : [];
+    state.searchStatus = "ok";
+    lastSearch = query;
+  } catch (error) {
+    if (error.name === "AbortError") return;
+    state.searchStatus = "error";
+    state.searchError = error.message;
+    state.searchResults = [];
+  }
+  render();
 }
 
 async function load() {
@@ -171,9 +338,12 @@ async function load() {
     els.generated.textContent = data.generated_at
       ? `生成于 ${formatDate(data.generated_at)}`
       : "暂无快照";
-    els.count.textContent = `${state.items.length} 个项目`;
     populateCategories();
-    render();
+    if (isSearchMode()) {
+      await runSearch();
+    } else {
+      render();
+    }
   } catch (error) {
     setMessage(`加载失败：${error.message}`, true);
   }
@@ -181,7 +351,17 @@ async function load() {
 
 els.search.addEventListener("input", () => {
   state.query = els.search.value;
-  render();
+  clearTimeout(searchTimer);
+  if (!isSearchMode()) {
+    searchController?.abort();
+    state.searchResults = [];
+    state.searchStatus = "idle";
+    state.searchError = "";
+    lastSearch = "";
+    render();
+    return;
+  }
+  searchTimer = setTimeout(runSearch, 450);
 });
 
 els.category.addEventListener("change", () => {

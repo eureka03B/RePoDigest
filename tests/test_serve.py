@@ -6,6 +6,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+from pipeline.github import GitHubError
 from pipeline.serve import DashboardServer
 
 WEB_DIR = Path(__file__).resolve().parents[1] / "web"
@@ -71,6 +72,60 @@ class DashboardServerTests(unittest.TestCase):
             self.assertEqual(response.status, 404)
         finally:
             connection.close()
+
+
+    def test_search_requires_query(self):
+        with self.assertRaises(urllib.error.HTTPError) as raised:
+            urllib.request.urlopen(self.base + "/api/search?q=a", timeout=5)
+        self.assertEqual(raised.exception.code, 400)
+
+    def test_search_uses_github_provider(self):
+        calls = []
+
+        def provider(query, limit):
+            calls.append((query, limit))
+            return {
+                "query": query,
+                "count": 1,
+                "items": [{"id": "live/result", "full_name": "live/result"}],
+            }
+
+        self.server.set_search_provider(provider)
+        with urllib.request.urlopen(
+            self.base + "/api/search?q=python&limit=5",
+            timeout=5,
+        ) as response:
+            payload = json.loads(response.read())
+        self.assertEqual(payload["items"][0]["id"], "live/result")
+        self.assertEqual(calls, [("python", 5)])
+
+    def test_search_cache_avoids_duplicate_calls(self):
+        calls = []
+
+        def provider(query, limit):
+            calls.append(query)
+            return {"query": query, "count": 0, "items": []}
+
+        self.server.set_search_provider(provider)
+        for _ in range(2):
+            with urllib.request.urlopen(
+                self.base + "/api/search?q=cache-me",
+                timeout=5,
+            ) as response:
+                response.read()
+        self.assertEqual(calls, ["cache-me"])
+
+    def test_search_provider_error_is_502(self):
+        def provider(query, limit):
+            raise GitHubError("simulated")
+
+        self.server.set_search_provider(provider)
+        with self.assertRaises(urllib.error.HTTPError) as raised:
+            urllib.request.urlopen(
+                self.base + "/api/search?q=error",
+                timeout=5,
+            )
+        self.assertEqual(raised.exception.code, 502)
 
     def test_missing_projects_file_returns_empty_snapshot(self):
         missing = self.root / "missing.json"

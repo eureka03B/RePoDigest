@@ -9,6 +9,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from .ai import AIEnricher, AIError
+from .classify import classify_repo
 from .config import CategoryConfig, load_runtime
 from .filters import filter_reason, rule_score, rule_summary
 from .github import GitHubClient, GitHubError
@@ -140,6 +141,16 @@ def _collect_candidates(
                 repo,
                 category=category.id,
                 category_name=category.name,
+            )
+            classified = classify_repo(
+                category_repo,
+                categories,
+                fallback_category_id=category.id,
+            )
+            category_repo = replace(
+                category_repo,
+                category=classified.id,
+                category_name=classified.name,
             )
             reason = filter_reason(
                 category_repo,

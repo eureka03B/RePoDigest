@@ -83,7 +83,7 @@ python -m unittest discover -s tests -v
 PR 第一波 CI（`.github/workflows/ci.yml`）：
 
 - Python 3.11 / 3.12 矩阵；
-- 配置 Schema 校验、编译、58 项核心单元/端到端测试、`--dry-run`；
+- 配置 Schema 校验、编译、66 项核心单元/端到端测试、`--dry-run`；
 - **MCP/Agent API 测试第一波暂停**（代码保留，检查不启用）；
 - 不注入 Secrets、不调用真实 GitHub/AI、不做 Pages 部署。
 
@@ -97,10 +97,13 @@ python -m pipeline serve --config config.yaml --json
 ```
 
 - 只绑定 `127.0.0.1` / `localhost` / `::1`，默认端口 `0` 自动选择空闲端口；
-- 只读 `data/projects.json`；文件不存在时显示空面板；
-- 支持类别、最低 Stars、搜索和排序；
+- 精选快照只读 `data/projects.json`；文件不存在时显示空面板；
+- 类别优先按 GitHub repository topics 匹配，未命中时回落到搜索类别；
+- 搜索框调用 GitHub Search API，范围是整个 GitHub，不是只过滤 10 条精选；
+- 精选卡片展示完整 description、topics、stars/forks、language、license、homepage；
+- 双击卡片复制项目 GitHub URL；
 - 不提供公网访问、自定义域名、GitHub Pages 或反向代理；
-- 不读取 Secrets，不做 SSRF/开放重定向。
+- 不读取 Secrets，不做 SSRF/开放重定向；全站搜索使用服务进程的 `GITHUB_TOKEN`（可选，未设置时受匿名限流）。
 
 Agent 可以后台启动该命令，读取 stdout 第一行 JSON，把 `url` 交给用户。
 

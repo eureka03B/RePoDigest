@@ -158,9 +158,18 @@ MCP server 实际读取顺序：`REPODIGEST_PROJECTS_JSON` 环境变量 → `dat
 | `min_stars` | 否 | 覆盖默认阈值 |
 | `query` | 是 | GitHub Search 查询模板 |
 | `keywords` | 否 | 辅助关键词（过滤/评分） |
+| `topics` | 否 | GitHub repository topics；用于跨类别重新分类，最多 20 个 |
 | `ai_hint` | 否 | 给 AI 的分类提示，不发送项目正文 |
 
-### 3.3 查询模板
+### 3.3 GitHub topics 分类
+
+每个类别可配置 `topics`。流水线抓取仓库后，会用仓库的 GitHub topics 与各类别
+topics 做精确匹配；命中数最多的类别优先，平局或完全未命中时保留搜索类别。
+
+因此同一个仓库即使从某个 topic 查询进入，也可能被展示到更贴切的类别下。
+topics 使用 GitHub 的小写连字符格式，例如 `ai-agents`、`developer-tools`。
+
+### 3.4 查询模板
 
 支持两个占位符：
 
@@ -264,8 +273,10 @@ python -m pipeline serve --config config.yaml --json
 
 - `--host` 只允许 `127.0.0.1` / `localhost` / `::1`；
 - `--port 0` 自动选择空闲端口；
-- 只读 `paths.projects_json`，不读取 Secrets；
-- 无公网监听、无自定义域名、无 Pages、无代理。
+- 精选快照只读 `paths.projects_json`；
+- `/api/search?q=...&limit=...` 会调用 GitHub Search API，范围是整个 GitHub，不是只过滤精选快照；
+- 全站搜索使用服务进程的 `GITHUB_TOKEN`（推荐）；未设置时受匿名限流；
+- 无公网监听、无自定义域名、无 Pages、无代理；不读取其他 Secrets。
 
 Webhook 负载：
 

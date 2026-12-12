@@ -68,6 +68,9 @@ def parse_repo(item: dict[str, Any]) -> RepoMeta:
         language=(
             str(item["language"]) if item.get("language") is not None else None
         ),
+        homepage=(
+            str(item["homepage"]) if item.get("homepage") else None
+        ),
         topics=topic_tuple,
         pushed_at=parse_datetime(item.get("pushed_at")),
         archived=bool(item.get("archived", False)),
