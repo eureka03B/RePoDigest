@@ -19,7 +19,6 @@ def make_repo(**overrides):
         "stars": 1200,
         "forks": 30,
         "language": "Python",
-        "topics": ("agent", "llm"),
         "pushed_at": NOW - timedelta(days=1),
         "archived": False,
         "fork": False,
