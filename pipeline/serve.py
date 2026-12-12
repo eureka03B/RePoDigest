@@ -192,8 +192,6 @@ def _search_item(repo: RepoMeta, discovered_at: str) -> dict[str, Any]:
         "html_url": repo.html_url,
         "description": description,
         "summary_original": summary,
-        "summary_zh": None,
-        "translated": False,
         "category": "github-search",
         "score": None,
         "stars": repo.stars,

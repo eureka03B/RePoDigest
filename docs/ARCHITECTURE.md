@@ -9,8 +9,8 @@
 ### 目标
 
 1. 用**低频定时任务**而不是实时抓取发现 GitHub 开源项目；
-2. 类别、星标阈值、每日推送数量、翻译开关、推送通道全部配置化；
-3. 规则过滤在前，AI 精选/摘要/翻译在后，AI 不可用时降级；
+2. 类别、星标阈值、每日推送数量、AI 开关、推送通道全部配置化；
+3. 规则过滤在前，AI 精选/摘要在后，AI 不可用时降级；
 4. 核心是稳定 CLI + 版本化 JSON；Agent 通过 MCP 或 CLI 接入；
 5. 纯源码 + GitHub Actions，Fork 后填 Secrets 即可运行；
 6. 不内置、不分发、不运营任何网络通道或加速服务。
@@ -59,7 +59,7 @@ flowchart LR
 | `pipeline/classify.py` | 按 GitHub repository topics 分类；无命中回落到搜索类别 | 4 ✅ |
 | `pipeline/filters.py` | 星标/时间/归档/fork/blocklist/关键词/规则评分 | 2 ✅ |
 | `pipeline/store.py` | SQLite 去重、状态、JSON 原子写出 | 2 ✅ |
-| `pipeline/ai.py` | AI 分类/摘要/翻译、结构化输出校验、逐条降级 | 3 ✅ |
+| `pipeline/ai.py` | AI 分类/摘要、结构化输出校验、逐条降级 | 3 ✅ |
 | `pipeline/notify.py` | 通用 Webhook、HMAC 签名、有界重试 | 2 ✅ |
 | `pipeline/link_rewrite.py` | 纯函数：展示链接改写（本地面板） | 4 ✅ |
 | `adapters/mcp/store.py` | 只读快照的过滤/排序纯函数 | 1 ✅ |
@@ -76,7 +76,7 @@ flowchart LR
 3. **拉取元数据**：只取公开仓库字段（`full_name`、`description`、`html_url`、`stars`、`language`、`topics`、`pushed_at`、`archived`、`fork`、`license`）；不拉 README 全文。
 4. **规则过滤与分类**：星标、更新时间、归档、fork、owner/repo blocklist；按 GitHub topics 将仓库归到最匹配类别，无命中回落到搜索类别；规则过滤在 AI 之前。
 5. **去重**：以 `repo_id` / `full_name` 为主键写入 SQLite；`notified_at` 记录已推送项目；同一轮内按 `repo_id` 去重并保留最高分。
-6. **AI 增强（可选）**：只对规则前 N 个候选发送最小字段；输入输出均走 JSON Schema；超时、非 JSON、未知 category、翻译开关不一致时逐条退回规则摘要。
+6. **AI 增强（可选）**：只对规则前 N 个候选发送最小字段；输入输出均走 JSON Schema；超时、非 JSON、未知 category 时逐条退回规则摘要。
 7. **产出**：生成 `data/projects.json`（原子写）；按 `digest.max_items` 与 `min_score` 选取推送项。
 8. **推送/展示**：通用 Webhook 推送；MCP 读取同一 JSON；`serve` 在 loopback 上提供只读面板。
 
@@ -124,7 +124,7 @@ flowchart LR
 
 ### GitHub Actions（阶段 3/4）
 
-- `ci.yml`：`pull_request` / `push main`；Python 3.11/3.12 矩阵，配置校验、编译、66 项核心单测、`--dry-run`；MCP/Agent API 检查第一波暂停；不注入 Secrets；
+- `ci.yml`：`pull_request` / `push main`；Python 3.11/3.12 矩阵，配置校验、编译、64 项核心单测、`--dry-run`；MCP/Agent API 检查第一波暂停；不注入 Secrets；
 - `daily.yml`：`schedule` + `workflow_dispatch`；
 - 顶层 `permissions: contents: read`；
 - 部署 job 才申请 `pages: write` / `id-token: write`；
@@ -186,6 +186,6 @@ python -m pipeline serve --config config.yaml --json
 | 0 | 合规盘点、BOM、许可证框架 | ✅ |
 | 1 | 架构、目录、配置、Schema、MCP 只读 adapter、Actions 骨架 | ✅ |
 | 2 | 最小闭环：GitHub Search → 过滤 → SQLite/JSON 去重 → Webhook | ✅ 本轮 |
-| 3 | AI 分类/摘要/翻译、结构化输出、失败降级 | ✅ 本轮 |
+| 3 | AI 分类/摘要、结构化输出、失败降级 | ✅ 本轮 |
 | 4 | 本地只读面板、Agent URL、链接改写接口 | ✅ 本轮 |
 | 5 | README/法务文档/发布检查清单 | 计划 |

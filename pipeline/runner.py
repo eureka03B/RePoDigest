@@ -184,8 +184,6 @@ def _collect_candidates(
                     summary_original=rule_summary(
                         category_repo, max_chars=max_summary
                     ),
-                    summary_zh=None,
-                    translated=False,
                     ai_status=ai_status,
                 )
             )

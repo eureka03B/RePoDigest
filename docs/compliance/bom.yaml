@@ -353,7 +353,7 @@ components:
 
   - key: "ai-provider"
     category: "external-service"
-    name: "AI 摘要/翻译服务（用户自选，OpenAI-compatible）"
+    name: "AI 摘要服务（用户自选，OpenAI-compatible）"
     version: "n/a"
     license_spdx: "Provider ToS (user-selected)"
     license_source: "由用户选择的服务商条款决定；项目不内置默认服务商"

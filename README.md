@@ -2,13 +2,13 @@
 
 > **非官方项目**：RePoDigest 是一个开源的 GitHub 项目发现与定时摘要工具，与 GitHub、DeepSeek 及其关联公司无隶属或背书关系。
 
-RePoDigest 通过低频定时任务查询 GitHub 公开项目元数据，按自定义类别与星标阈值筛选，可选调用 AI 生成简短摘要/中文翻译，并输出静态 JSON、通用 Webhook、本地只读面板或 MCP 只读工具。它**不提供、不分发、不运营任何 VPN、代理、镜像或网络加速服务**。
+RePoDigest 通过低频定时任务查询 GitHub 公开项目元数据，按自定义类别与星标阈值筛选，可选调用 AI 生成简短摘要，并输出静态 JSON、通用 Webhook、本地只读面板或 MCP 只读工具。它**不提供、不分发、不运营任何 VPN、代理、镜像或网络加速服务**。
 
-> **项目状态：v0.4 本地只读面板。** GitHub Search → 规则过滤 → SQLite/JSON 去重 → 可选 AI 摘要/翻译 → Webhook 已实现；`serve` 可启动只绑定 loopback 的本地面板，并把 URL 交给 agent；不部署 GitHub Pages。示例默认关闭 AI。
+> **项目状态：v0.4 本地只读面板。** GitHub Search → 规则过滤 → SQLite/JSON 去重 → 可选 AI 摘要 → Webhook 已实现；`serve` 可启动只绑定 loopback 的本地面板，并把 URL 交给 agent；不部署 GitHub Pages。示例默认关闭 AI。
 
 ## 它做什么
 
-- 读取 `config.yaml` 与 `categories.yaml`，把类别、星标阈值、每日推送数量、翻译开关、推送通道与代码分离；
+- 读取 `config.yaml` 与 `categories.yaml`，把类别、星标阈值、每日推送数量、AI 开关、推送通道与代码分离；
 - 低频调用 GitHub Search API，规则过滤在前，AI 精选在后；
 - 用 SQLite/JSON 去重，输出 `data/projects.json`；
 - 通过用户自备的通用 Webhook 推送摘要；
@@ -83,7 +83,7 @@ python -m unittest discover -s tests -v
 PR 第一波 CI（`.github/workflows/ci.yml`）：
 
 - Python 3.11 / 3.12 矩阵；
-- 配置 Schema 校验、编译、66 项核心单元/端到端测试、`--dry-run`；
+- 配置 Schema 校验、编译、64 项核心单元/端到端测试、`--dry-run`；
 - **MCP/Agent API 测试第一波暂停**（代码保留，检查不启用）；
 - 不注入 Secrets、不调用真实 GitHub/AI、不做 Pages 部署。
 
@@ -98,21 +98,21 @@ python -m pipeline serve --config config.yaml --json
 
 - 只绑定 `127.0.0.1` / `localhost` / `::1`，默认端口 `0` 自动选择空闲端口；
 - 精选快照只读 `data/projects.json`；文件不存在时显示空面板；
-- 类别优先按 GitHub repository topics 匹配，未命中时回落到搜索类别；
+- 后台按 GitHub repository topics 归类，未命中回落到搜索类别；前台用 topics 标签筛选；
 - 搜索框调用 GitHub Search API，范围是整个 GitHub，不是只过滤 10 条精选；
-- 精选卡片展示完整 description、topics、stars/forks、language、license、homepage；
-- 双击卡片复制项目 GitHub URL；
+- 精选以“排名 / 项目名称 / 项目简介与功能”竖向排名表展示完整 description、topics、stars/forks、language、license、homepage；
+- 双击排名行复制项目 GitHub URL；
 - 不提供公网访问、自定义域名、GitHub Pages 或反向代理；
 - 不读取 Secrets，不做 SSRF/开放重定向；全站搜索使用服务进程的 `GITHUB_TOKEN`（可选，未设置时受匿名限流）。
 
 Agent 可以后台启动该命令，读取 stdout 第一行 JSON，把 `url` 交给用户。
 
-### AI 摘要/翻译（可选）
+### AI 摘要（可选）
 
 - 只对规则评分前 `ai.max_candidates` 个候选调用，控制成本；
 - 输入见 `schemas/ai-input.schema.json`：仅标题、截断描述、topics、语言、star、URL，不含 README/源码/Secrets；
-- 输出见 `schemas/ai-output.schema.json`：`category`、`score`、`summary_original`、`summary_zh`、`translated`；
-- `translate=false` 时强制 `summary_zh=null`；`translate=true` 时必须返回中文摘要；
+- 输出见 `schemas/ai-output.schema.json`：`category`、`score`、`summary_original`；
+- **不提供 AI 翻译**：摘要保持项目原文语言，不生成中文译文；
 - 超时、HTTP 错误、非 JSON、Schema 不合法或未知类别都会退回规则摘要，单条失败不阻塞整批；
 - 默认示例关闭 AI；设置 `ai.enabled: true` 并配置 `AI_API_KEY` / `AI_BASE_URL` / `AI_MODEL` 后启用。
 

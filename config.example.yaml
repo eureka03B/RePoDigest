@@ -36,7 +36,6 @@ ai:
   base_url_env: "AI_BASE_URL"
   api_key_env: "AI_API_KEY"
   model_env: "AI_MODEL"
-  translate: true
   max_candidates: 10
   timeout_seconds: 60
   max_summary_chars: 280

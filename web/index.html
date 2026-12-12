@@ -27,12 +27,6 @@
         <input id="search" type="search" placeholder="搜索整个 GitHub（至少 2 个字符）" autocomplete="off">
       </label>
       <label>
-        <span>类别</span>
-        <select id="category">
-          <option value="">全部</option>
-        </select>
-      </label>
-      <label>
         <span>最低 Stars</span>
         <input id="min-stars" type="number" min="0" step="100" value="0" inputmode="numeric">
       </label>
@@ -47,9 +41,14 @@
       <button id="refresh" type="button">刷新</button>
     </section>
 
+    <section class="topic-filter" aria-label="GitHub topics">
+      <span class="topic-label">GitHub 标签</span>
+      <div id="topics" class="topics"></div>
+    </section>
+
     <main>
       <p id="message" class="message" role="status"></p>
-      <section id="grid" class="grid" aria-live="polite"></section>
+      <div id="ranking" class="ranking" aria-live="polite"></div>
       <div id="toast" class="toast" role="status" aria-live="polite"></div>
     </main>
 

@@ -263,7 +263,13 @@ class Store:
             ) from exc
         if not isinstance(data, dict) or not isinstance(data.get("items"), list):
             raise StoreError("existing projects JSON has an unexpected shape")
-        return data["items"]
+        legacy_keys = {"summary_zh", "translated"}
+        return [
+            {key: value for key, value in item.items() if key not in legacy_keys}
+            if isinstance(item, dict)
+            else item
+            for item in data["items"]
+        ]
 
     @staticmethod
     def _atomic_write_json(path: Path, document: dict[str, Any]) -> None:

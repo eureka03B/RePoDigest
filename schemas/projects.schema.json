@@ -4,7 +4,11 @@
   "title": "RePoDigest projects.json",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "generated_at", "items"],
+  "required": [
+    "schema_version",
+    "generated_at",
+    "items"
+  ],
   "properties": {
     "schema_version": {
       "const": 1
@@ -32,7 +36,6 @@
         "score",
         "stars",
         "summary_original",
-        "translated",
         "discovered_at",
         "source"
       ],
@@ -54,20 +57,16 @@
           "pattern": "^https?://"
         },
         "description": {
-          "type": ["string", "null"],
+          "type": [
+            "string",
+            "null"
+          ],
           "maxLength": 1000
         },
         "summary_original": {
           "type": "string",
           "minLength": 1,
           "maxLength": 500
-        },
-        "summary_zh": {
-          "type": ["string", "null"],
-          "maxLength": 500
-        },
-        "translated": {
-          "type": "boolean"
         },
         "category": {
           "type": "string",
@@ -88,11 +87,17 @@
           "minimum": 0
         },
         "homepage": {
-          "type": ["string", "null"],
+          "type": [
+            "string",
+            "null"
+          ],
           "maxLength": 500
         },
         "language": {
-          "type": ["string", "null"],
+          "type": [
+            "string",
+            "null"
+          ],
           "maxLength": 40
         },
         "topics": {
@@ -106,7 +111,10 @@
           "maxItems": 20
         },
         "pushed_at": {
-          "type": ["string", "null"],
+          "type": [
+            "string",
+            "null"
+          ],
           "format": "date-time"
         },
         "discovered_at": {
@@ -114,36 +122,25 @@
           "format": "date-time"
         },
         "source": {
-          "enum": ["github_search"]
+          "enum": [
+            "github_search"
+          ]
         },
         "license_spdx": {
-          "type": ["string", "null"],
+          "type": [
+            "string",
+            "null"
+          ],
           "maxLength": 80
         },
         "ai_status": {
-          "enum": ["ok", "fallback", "disabled"]
+          "enum": [
+            "ok",
+            "fallback",
+            "disabled"
+          ]
         }
-      },
-      "allOf": [
-        {
-          "if": {
-            "properties": {
-              "translated": {
-                "const": true
-              }
-            },
-            "required": ["translated"]
-          },
-          "then": {
-            "properties": {
-              "summary_zh": {
-                "type": "string",
-                "minLength": 1
-              }
-            }
-          }
-        }
-      ]
+      }
     }
   }
 }

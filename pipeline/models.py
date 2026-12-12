@@ -41,8 +41,6 @@ class Candidate:
     repo: RepoMeta
     score: float
     summary_original: str
-    summary_zh: str | None = None
-    translated: bool = False
     ai_status: str = "fallback"
 
     def to_json(
@@ -66,8 +64,6 @@ class Candidate:
             "html_url": self.repo.html_url,
             "description": description,
             "summary_original": summary,
-            "summary_zh": self.summary_zh,
-            "translated": self.translated,
             "category": self.repo.category,
             "score": round(float(self.score), 4),
             "stars": int(self.repo.stars),

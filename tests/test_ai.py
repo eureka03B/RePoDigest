@@ -63,19 +63,17 @@ def make_candidate():
     )
 
 
-def make_enricher(handler, *, translate=True, **kwargs):
+def make_enricher(handler):
     client = httpx.Client(transport=httpx.MockTransport(handler))
     return AIEnricher(
         base_url="https://api.example.invalid/v1",
         api_key="test-key",
         model="test-model",
         categories=CATEGORIES,
-        translate=translate,
         timeout_seconds=5,
         max_summary_chars=80,
         description_chars=50,
         client=client,
-        **kwargs,
     )
 
 
@@ -84,8 +82,6 @@ def ai_response(**overrides):
         "category": "ai-agents",
         "score": 0.93,
         "summary_original": "A compact agent runtime with tool calling.",
-        "translated": True,
-        "summary_zh": "一个支持工具调用的轻量 Agent 运行时。",
         "reason": "Fits the category.",
     }
     payload.update(overrides)
@@ -108,26 +104,14 @@ class AIEnricherTests(unittest.TestCase):
         self.assertEqual(result.ai_status, "ok")
         self.assertEqual(result.repo.category, "ai-agents")
         self.assertEqual(result.score, 0.93)
-        self.assertEqual(result.translated, True)
         self.assertEqual(
-            result.summary_zh, "一个支持工具调用的轻量 Agent 运行时。"
+            result.summary_original,
+            "A compact agent runtime with tool calling.",
         )
+        self.assertFalse(hasattr(result, "translated"))
         user_content = seen["body"]["messages"][1]["content"]
         self.assertNotIn("README", user_content)
         self.assertIn("A small agent runtime", user_content)
-
-    def test_translate_false(self):
-        def handler(request: httpx.Request) -> httpx.Response:
-            return httpx.Response(
-                200,
-                json=ai_response(translated=False, summary_zh=None),
-            )
-
-        enricher = make_enricher(handler, translate=False)
-        result = enricher.enrich(make_candidate())
-        enricher.close()
-        self.assertFalse(result.translated)
-        self.assertIsNone(result.summary_zh)
 
     def test_http_error_falls_back(self):
         def handler(request: httpx.Request) -> httpx.Response:
@@ -162,27 +146,17 @@ class AIEnricherTests(unittest.TestCase):
             enricher.enrich(make_candidate())
         enricher.close()
 
-    def test_translation_flag_mismatch_falls_back(self):
+    def test_translation_fields_are_rejected(self):
         def handler(request: httpx.Request) -> httpx.Response:
             return httpx.Response(
                 200,
-                json=ai_response(translated=False, summary_zh=None),
+                json=ai_response(
+                    translated=True,
+                    summary_zh="不应再出现翻译字段",
+                ),
             )
 
-        enricher = make_enricher(handler, translate=True)
-        with self.assertRaises(AIError):
-            enricher.enrich(make_candidate())
-        enricher.close()
-
-
-    def test_schema_invalid_output_falls_back(self):
-        def handler(request: httpx.Request) -> httpx.Response:
-            return httpx.Response(
-                200,
-                json=ai_response(summary_zh=None),
-            )
-
-        enricher = make_enricher(handler, translate=True)
+        enricher = make_enricher(handler)
         with self.assertRaises(AIError):
             enricher.enrich(make_candidate())
         enricher.close()
@@ -195,7 +169,6 @@ class AIEnricherTests(unittest.TestCase):
                 "base_url_env": "TEST_AI_BASE_URL",
                 "api_key_env": "TEST_AI_API_KEY",
                 "model_env": "TEST_AI_MODEL",
-                "translate": True,
                 "max_candidates": 2,
                 "timeout_seconds": 5,
                 "max_summary_chars": 80,
@@ -214,7 +187,6 @@ class AIEnricherTests(unittest.TestCase):
                 "base_url_env": "TEST_AI_BASE_URL",
                 "api_key_env": "TEST_AI_API_KEY",
                 "model_env": "TEST_AI_MODEL",
-                "translate": True,
                 "max_candidates": 2,
                 "timeout_seconds": 5,
                 "max_summary_chars": 80,
