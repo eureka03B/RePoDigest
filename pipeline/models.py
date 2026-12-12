@@ -24,7 +24,6 @@ class RepoMeta:
     stars: int
     forks: int
     language: str | None
-    topics: tuple[str, ...]
     pushed_at: datetime | None
     archived: bool
     fork: bool

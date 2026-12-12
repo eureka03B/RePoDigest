@@ -14,7 +14,6 @@ ITEM = {
     "stargazers_count": 1200,
     "forks_count": 30,
     "language": "Python",
-    "topics": ["agent", "llm"],
     "pushed_at": "2026-12-09T12:00:00Z",
     "archived": False,
     "fork": False,
@@ -59,7 +58,6 @@ class GitHubClientTests(unittest.TestCase):
         self.assertEqual(len(repos), 1)
         self.assertEqual(repos[0].full_name, "acme/agent-kit")
         self.assertEqual(repos[0].stars, 1200)
-        self.assertEqual(repos[0].topics, ("agent", "llm"))
         self.assertEqual(repos[0].license_spdx, "MIT")
         self.assertIsNotNone(repos[0].pushed_at)
         self.assertEqual(

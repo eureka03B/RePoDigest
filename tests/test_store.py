@@ -23,7 +23,6 @@ def make_candidate(repo_id=1, full_name="acme/agent-kit", stars=1200, score=0.8)
         stars=stars,
         forks=10,
         language="Python",
-        topics=("agent", "llm"),
         pushed_at=NOW - timedelta(days=1),
         archived=False,
         fork=False,

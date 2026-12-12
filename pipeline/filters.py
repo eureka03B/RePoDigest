@@ -12,7 +12,6 @@ def _haystack(repo: RepoMeta) -> str:
     parts = [
         repo.full_name,
         repo.description or "",
-        " ".join(repo.topics),
     ]
     return " ".join(parts).casefold()
 

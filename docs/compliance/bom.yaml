@@ -325,7 +325,7 @@ components:
     modified: false
     derivative_risk: "medium"
     obligations: |
-      仅发送最小字段（标题、截断描述、topics、语言、star 数、URL）；
+      仅发送最小字段（标题、截断描述、语言、star 数、URL）；
       不发送 Secrets、README 全文、用户隐私；遵守服务商条款与跨境数据规定；
       AI 不可用时降级为规则摘要。
     verification: "manual-review-required"

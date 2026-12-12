@@ -2,129 +2,161 @@
 
 > **非官方项目**：RePoDigest 是一个开源的 GitHub 项目发现与摘要工具，与 GitHub、DeepSeek 及其关联公司无隶属或背书关系。
 
-RePoDigest 通过低频定时任务查询 GitHub 公开项目元数据，按类别与星标筛选，可选调用 AI 生成简短摘要；结果以本地只读排名表展示。它**不提供、不分发、不运营任何 VPN、代理、镜像或网络加速服务**。
+RePoDigest 每天自动从 GitHub 找项目，按类别和星标筛选，生成一张**本地排名表**。不需要服务器、域名或数据库，适合刚接触 GitHub、想零成本发现开源项目的人。
 
-> **项目状态：v0.5 本地排名面板。** 已移除 MCP、Webhook 与推送功能；面板提供固定精选排名表、GitHub 全站搜索和双击复制 URL。示例默认关闭 AI，配置 `AI_*` 环境变量并打开 `ai.enabled` 后启用。
+**当前版本：v0.5** · 不包含 MCP / Webhook / 推送 / AI 翻译。
 
-## 它做什么
+## 零成本能做什么
 
-- 读取 `config.yaml` 与 `categories.yaml`，把发现类别、星标阈值、快照数量、AI 开关与代码分离；
-- 低频调用 GitHub Search API，规则过滤在前，AI 精选/摘要在后；
-- 用 SQLite 去重，输出 `data/projects.json`；
-- `python -m pipeline serve` 启动只绑定 loopback 的本地排名表面板；
-- 面板提供固定精选排名表、GitHub 全站搜索；
-- 可选 AI 只处理规则筛出的前 N 个候选，输出经 JSON Schema 校验；
-- 所有 Token、AI Key 只走环境变量 / GitHub Secrets。
+| 能力 | 成本 |
+|---|---|
+| 本地排名表 | 0，只在本机 `127.0.0.1` 打开 |
+| GitHub 项目搜索 | 0，使用 GitHub 公开 API |
+| 每日自动运行 | 公开仓库通常可用 GitHub Actions 免费额度（以 GitHub 计费为准） |
+| 去重/快照 | 0，本地 SQLite + JSON |
+| AI 摘要 | **可选、默认关闭**；开启后由你的 AI 服务商计费 |
+| 服务器/域名/备案 | **不需要** |
 
-## 它不做什么
+## 适合谁
 
-- 不提供 MCP / Agent API；
-- 不提供 Webhook、邮件、推送或任何通知功能；
-- 不内置、不打包、不分发、不运营任何 VPN、代理、镜像、加速插件或订阅；
-- 不提供开放代理、SSRF 入口、凭据转发或规避网络监管的能力；
-- 不刷星、不高频爬取、不批量镜像 GitHub、不实质替代 GitHub 服务；
-- 不复制无许可证仓库的代码/README/数据；
-- 不使用 GitHub/DeepSeek Logo 或名称暗示官方背书。
+- 刚接触 GitHub，不想研究 Actions、服务器和部署；
+- 想每天看一批精选开源项目，而不是自己刷 Trending；
+- 想按类别、星标过滤，并保留一份本地 JSON/排名表；
+- 只在自己电脑上使用，不需要公网访问。
 
-架构与数据流见 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)。
+## 5 分钟上手
 
-## 目录结构
+### 1. 准备
+
+- 安装 Python 3.11 或更高版本；
+- 会打开终端（Windows PowerShell / macOS Terminal / Linux Shell）。
+
+### 2. 下载并安装
+
+```bash
+git clone https://github.com/eureka03B/RePoDigest.git
+cd RePoDigest
+
+python -m venv .venv
+# macOS / Linux
+source .venv/bin/activate
+# Windows PowerShell
+# .venv\Scripts\Activate.ps1
+
+pip install -e .
+```
+
+> 不想用 git？在 GitHub 页面点 **Code → Download ZIP**，解压后进入目录，再执行 `python -m venv` 之后的命令。
+
+### 3. 复制配置
+
+```bash
+cp config.example.yaml config.yaml
+cp categories.example.yaml categories.yaml
+```
+
+Windows CMD 用：
+
+```bat
+copy config.example.yaml config.yaml
+copy categories.example.yaml categories.yaml
+```
+
+### 4. 生成第一份快照
+
+```bash
+python -m pipeline run --config config.yaml --categories categories.yaml --json
+```
+
+不配置 GitHub Token 也能跑，但匿名 API 有更严格的限流。可选：
+
+```bash
+# 已安装 GitHub CLI 时
+export GITHUB_TOKEN="$(gh auth token)"
+```
+
+### 5. 打开本地排名表
+
+```bash
+python -m pipeline serve --config config.yaml --json
+```
+
+终端会输出类似：
+
+```json
+{"url": "http://127.0.0.1:54321/", "host": "127.0.0.1", "port": 54321}
+```
+
+把 `url` 复制到浏览器打开即可。按 `Ctrl+C` 停止。
+
+## 每天自动跑（可选）
+
+1. 在 GitHub 上 **Fork** 本仓库；
+2. 打开 Fork 后的 **Actions** 页面，启用 workflow；
+3. 手动运行一次 `RePoDigest daily`，或等每天 09:00（北京时间）自动运行；
+4. 在 Actions run 的 **Artifacts** 下载 `repodigest-data`，里面是 `projects.json`。
+
+核心流程不需要任何 Secrets；GitHub 会自动注入只读 `GITHUB_TOKEN`。公开仓库的 Actions 免费额度以 GitHub 当前计费规则为准。
+
+> Actions 只负责生成数据，不会自动向你推送，也不会部署公网面板。
+
+## 自定义
+
+- **项目数量**：改 `config.yaml` 的 `digest.max_items`（默认 10），重新运行 `pipeline run`；
+- **类别/星标阈值**：改 `categories.yaml`；
+- **AI 摘要**：默认关闭；需要时在 `config.yaml` 设 `ai.enabled: true`，并配置 `AI_API_KEY` / `AI_BASE_URL` / `AI_MODEL`；
+- **本地搜索**：面板搜索框会直接调用 GitHub Search API，范围是整个 GitHub，不只是本地快照；
+- **双击复制**：双击排名行复制项目 GitHub URL。
+
+## 不包含
+
+- MCP / Agent API；
+- Webhook、邮件、推送或通知；
+- AI 翻译（摘要保持原文语言）；
+- GitHub 标签筛选、标签搜索、显示数量控件；
+- VPN、代理、镜像、加速服务或默认加速端点；
+- 公网面板、自定义域名、GitHub Pages。
+
+## 项目结构
 
 ```text
 RePoDigest/
-├── .github/workflows/ci.yml      # PR 测试
-├── .github/workflows/daily.yml   # 每日抓取/生成快照
-├── data/                         # JSON / SQLite（示例已提交）
-├── docs/                         # 架构、配置、合规文档
-├── pipeline/                     # CLI、GitHub 客户端、过滤、存储、面板
-├── schemas/                      # 配置/分类/AI 输入输出/项目输出 Schema
-├── tests/                        # 单元测试 + 假数据端到端测试
-├── web/                          # 本地面板静态资源
-├── categories.example.yaml
+├── .github/workflows/  # PR 测试 + 每日抓取
+├── pipeline/           # CLI、GitHub 客户端、过滤、存储、本地面板
+├── web/                # 排名表静态资源
+├── schemas/            # 配置/输出/AI JSON Schema
+├── tests/              # 53 项核心测试
+├── data/               # 生成的 JSON/SQLite（示例除外，不入库）
 ├── config.example.yaml
-├── LICENSE                       # Apache-2.0
-└── THIRD_PARTY_LICENSES.md       # 发布前生成/复核
+├── categories.example.yaml
+└── docs/               # 架构、配置、合规、测试记录
 ```
 
-## 快速开始
-
-```bash
-python -m venv .venv
-. .venv/bin/activate
-pip install -e ".[dev]"
-
-cp config.example.yaml config.yaml
-cp categories.example.yaml categories.yaml
-
-# 可选：本地 GitHub Token；Actions 中自动注入
-export GITHUB_TOKEN="..."
-# 可选：AI（需同时把 config.yaml 的 ai.enabled 改为 true）
-export AI_API_KEY="..."
-export AI_BASE_URL="https://api.example.com/v1"
-export AI_MODEL="..."
-
-python -m pipeline validate-config --config config.yaml --categories categories.yaml
-python -m pipeline run --config config.yaml --categories categories.yaml --dry-run
-python -m pipeline run --config config.yaml --categories categories.yaml --json
-
-# 输出：data/projects.json + data/repodigest.sqlite3（后者不入库）
-
-# 启动本地只读面板；--json 先输出 agent 可捕获的 URL
-python -m pipeline serve --config config.yaml --json
-```
-
-运行测试：
+## 开发与测试
 
 ```bash
 python -m unittest discover -s tests -v
+node --check web/app.js
 ```
 
-PR CI（`.github/workflows/ci.yml`）：
+PR CI 会在 Python 3.11 / 3.12 上执行配置校验、编译、53 项测试、dry-run 和 JS 语法检查。
 
-- Python 3.11 / 3.12 矩阵；
-- 配置 Schema 校验、编译、53 项核心单元/端到端测试、`--dry-run`；
-- 不注入 Secrets、不调用真实 GitHub/AI、不做 Pages 部署。
+## 常见问题
 
-第一波测试的完整记录见 [`docs/TESTING.md`](docs/TESTING.md)。
+**Q：一定要有 GitHub Token 吗？**  
+不强制；匿名也能用，但限流更严。Actions 中会自动提供 Token。
 
-## 本地面板（推荐）
+**Q：要买服务器或域名吗？**  
+不需要。面板只监听 `127.0.0.1`，不对外网开放。
 
-```bash
-python -m pipeline serve --config config.yaml --json
-# {"url": "http://127.0.0.1:54321/", "host": "127.0.0.1", "port": 54321, ...}
-```
+**Q：AI 会花钱吗？**  
+示例默认关闭 AI；只有你主动开启并配置自己的 API Key 才会产生服务商费用。
 
-- 只绑定 `127.0.0.1` / `localhost` / `::1`，默认端口 `0` 自动选择空闲端口；
-- 精选快照只读 `data/projects.json`；文件不存在时显示空面板；
-- 排名表固定为“排名 / 项目名称 / 项目简介与功能”，竖向依次展示；
-- 每行展示完整 description、Stars/Forks、language、license、homepage；
-- 展示快照中的全部项目；不提供标签筛选、标签搜索或显示数量控件；
-- 搜索框调用 GitHub Search API，范围是整个 GitHub，不是只过滤精选；
-- 双击排名行复制项目 GitHub 规范 URL；
-- 不提供公网访问、自定义域名、GitHub Pages 或反向代理；
-- 不读取 Secrets，不做 SSRF/开放重定向；全站搜索使用服务进程的 `GITHUB_TOKEN`（可选）。
+**Q：为什么只有 10 条？**  
+`digest.max_items` 默认 10；改大后重新运行即可。
 
-Agent 可以后台启动该命令，读取 stdout 第一行 JSON，把 `url` 交给用户。
-
-### AI 摘要（可选）
-
-- 只对规则评分前 `ai.max_candidates` 个候选调用，控制成本；
-- 输入见 `schemas/ai-input.schema.json`：仅标题、截断描述、语言、star、URL，不含 README/源码/Secrets；
-- 输出见 `schemas/ai-output.schema.json`：`category`、`score`、`summary_original`；
-- **不提供 AI 翻译**：摘要保持项目原文语言；
-- 超时、HTTP 错误、非 JSON、Schema 不合法或未知类别都会退回规则摘要，单条失败不阻塞整批；
-- 默认示例关闭 AI。
-
-## 配置与 Secrets
-
-- `config.example.yaml`：发现、过滤、AI、链接改写、快照数量；
-- `categories.example.yaml`：类别、查询模板、每类阈值与 AI 提示；
-- `config.yaml` / `categories.yaml`：用户复制后编辑，**不含密钥**；
-- Secrets / 环境变量：`GITHUB_TOKEN`、`AI_API_KEY`；
-- Variables：`AI_BASE_URL`、`AI_MODEL`；
-- `.env` 仅本地使用，已被 `.gitignore` 忽略。
-
-详见 [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md)。
+**Q：支持 Windows 吗？**  
+支持 Python 3.11+ 的 Windows；命令中的 `cp` 换成 `copy`，激活虚拟环境用 `.venv\Scripts\Activate.ps1`。
 
 ## 合规声明
 
@@ -140,7 +172,3 @@ Agent 可以后台启动该命令，读取 stdout 第一行 JSON，把 `url` 交
 ## 许可证
 
 Apache-2.0，见 [`LICENSE`](LICENSE)。第三方声明见 [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md) 与 [`docs/compliance/`](docs/compliance/)。
-
----
-
-维护者：RePoDigest contributors。项目名与文档均为非官方工程实践，不代表任何公司立场。
