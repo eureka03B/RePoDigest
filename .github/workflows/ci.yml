@@ -48,6 +48,10 @@ jobs:
         run: |
           python -m compileall -q pipeline tests
 
+      - name: Check dashboard JavaScript
+        run: |
+          node --check web/app.js
+
       - name: Run core tests
         run: |
           python -m unittest \
