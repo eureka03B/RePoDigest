@@ -82,7 +82,7 @@ conda run -n alpha python -B -m unittest discover -s . -v
 
 - **MCP / Agent API**：按需求跳过，未安装 `.[mcp]`，未运行 `pipeline mcp`；CI 第一波也暂停了 MCP/Agent API 检查；
 - **真实 Webhook 投递**：没有可用的 HTTPS 端点，HMAC/重试由 MockTransport 单元测试覆盖；
-- **真实 AI 厂商调用**：未提供 API Key，AI 逻辑由 MockTransport 与 runner 降级测试覆盖；
+- **真实 AI 厂商调用**：未完成；尝试的凭据被 DeepSeek 官方端点以 401 拒绝，未发送生成请求/未产生 token，Key 未写入仓库。AI 逻辑由 MockTransport 与 runner 降级测试覆盖；
 - **GitHub Actions PR 检查**：由本仓库 CI 执行 52 项核心测试，结果见 PR 页面；MCP/Agent API 检查暂停；
 - **历史提交密钥扫描**：初始提交前做了当前文件扫描；完整历史扫描待发布门禁。
 
