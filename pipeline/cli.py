@@ -1,8 +1,8 @@
 """RePoDigest command line entry point.
 
-Stage 3 exposes config validation, the daily digest pipeline and a launcher
-for the read-only MCP adapter. The pipeline validates inputs before touching
-the network or writing data.
+Stage 4 exposes config validation, the digest pipeline and a loopback-only
+dashboard server. The pipeline validates inputs before touching the network or
+writing data.
 """
 
 from __future__ import annotations
@@ -10,15 +10,12 @@ from __future__ import annotations
 import argparse
 import json
 import logging
-import os
-import subprocess
 import sys
 from pathlib import Path
 from typing import Sequence
 
 from . import __version__
 from .config import ConfigError, load_runtime, load_yaml, validate_document
-from .notify import NotifyError
 from .runner import PipelineError, run_digest
 from .serve import DashboardServer
 from .store import StoreError
@@ -71,17 +68,6 @@ def build_parser() -> argparse.ArgumentParser:
         "--json",
         action="store_true",
         help="print only the run summary as JSON on stdout",
-    )
-
-    mcp = subparsers.add_parser(
-        "mcp",
-        help="launch the read-only MCP adapter over stdio (requires the mcp extra)",
-    )
-    mcp.add_argument(
-        "--config",
-        type=Path,
-        default=Path("config.yaml"),
-        help="runtime config YAML (default: config.yaml)",
     )
 
     serve = subparsers.add_parser(
@@ -145,7 +131,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         except ConfigError as exc:
             print(f"config error: {exc}", file=sys.stderr)
             return 2
-        except (PipelineError, NotifyError, StoreError) as exc:
+        except (PipelineError, StoreError) as exc:
             print(f"pipeline error: {exc}", file=sys.stderr)
             return 1
         except Exception as exc:  # pragma: no cover - defensive CLI boundary
@@ -162,25 +148,6 @@ def main(argv: Sequence[str] | None = None) -> int:
             for error in summary.errors:
                 print(f"  warning: {error}", file=sys.stderr)
         return 0
-
-    if args.command == "mcp":
-        try:
-            config = load_yaml(args.config)
-            errors = validate_document(config, "config.schema.json")
-        except ConfigError as exc:
-            print(f"config error: {exc}", file=sys.stderr)
-            return 2
-        if errors:
-            print("config is invalid:", file=sys.stderr)
-            for error in errors:
-                print(f"  - {error}", file=sys.stderr)
-            return 2
-        if not config["mcp"]["enabled"]:
-            print("mcp.enabled is false; not starting the adapter.", file=sys.stderr)
-            return 2
-        env = os.environ.copy()
-        env["REPODIGEST_PROJECTS_JSON"] = str(config["mcp"]["projects_json"])
-        return subprocess.call([sys.executable, "-m", "adapters.mcp"], env=env)
 
     if args.command == "serve":
         logging.basicConfig(

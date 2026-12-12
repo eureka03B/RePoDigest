@@ -1,11 +1,9 @@
 import json
-import os
+import sqlite3
 import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from unittest import mock
-
 import yaml
 
 from pipeline.ai import AIError
@@ -74,18 +72,6 @@ class FakeAI:
         )
 
 
-class FakeNotifier:
-    def __init__(self):
-        self.calls = []
-
-    def send(self, items, *, generated_at):
-        self.calls.append((items, generated_at))
-        return len(items)
-
-    def close(self):
-        pass
-
-
 class RunnerTests(unittest.TestCase):
     def setUp(self):
         self.tempdir = tempfile.TemporaryDirectory()
@@ -100,7 +86,6 @@ class RunnerTests(unittest.TestCase):
             "public_json": str(self.root / "web" / "projects.json"),
         }
         config["ai"]["enabled"] = False
-        config["notify"]["webhook"]["enabled"] = True
         self.config = config
         self.config_path = self.root / "config.yaml"
         self.config_path.write_text(
@@ -115,42 +100,34 @@ class RunnerTests(unittest.TestCase):
     def tearDown(self):
         self.tempdir.cleanup()
 
-    def test_first_run_pushes_and_second_run_deduplicates(self):
-        notifier = FakeNotifier()
-        with mock.patch.dict(
-            os.environ,
-            {"WEBHOOK_URL": "https://hooks.example.invalid/repodigest"},
-            clear=False,
-        ):
-            first = run_digest(
-                str(self.config_path),
-                str(self.categories_path),
-                now=NOW,
-                github_client=FakeGitHub(),
-                notifier=notifier,
-            )
-            second = run_digest(
-                str(self.config_path),
-                str(self.categories_path),
-                now=NOW,
-                github_client=FakeGitHub(),
-                notifier=notifier,
-            )
+    def test_two_runs_deduplicate_sqlite_and_json(self):
+        first = run_digest(
+            str(self.config_path),
+            str(self.categories_path),
+            now=NOW,
+            github_client=FakeGitHub(),
+        )
+        second = run_digest(
+            str(self.config_path),
+            str(self.categories_path),
+            now=NOW,
+            github_client=FakeGitHub(),
+        )
 
         self.assertEqual(first.status, "ok")
         self.assertEqual(first.selected, 1)
-        self.assertEqual(first.pushed, 1)
-        self.assertEqual(first.webhook, "sent")
-        self.assertEqual(second.pushed, 0)
-        self.assertEqual(second.skipped_notified, 1)
-        self.assertEqual(second.webhook, "skipped_no_new")
-        self.assertEqual(len(notifier.calls), 1)
+        self.assertEqual(second.selected, 1)
 
         document = json.loads(
             (self.root / "projects.json").read_text(encoding="utf-8")
         )
         self.assertEqual(document["items"][0]["id"], "acme/agent-kit")
         self.assertTrue((self.root / "web" / "projects.json").is_file())
+
+        with sqlite3.connect(self.root / "repodigest.sqlite3") as connection:
+            repos = connection.execute("SELECT COUNT(*) FROM repos").fetchone()[0]
+            runs = connection.execute("SELECT COUNT(*) FROM runs").fetchone()[0]
+        self.assertEqual((repos, runs), (1, 2))
 
     def test_dry_run_does_not_call_github(self):
         client = FakeGitHub()
@@ -185,18 +162,12 @@ class RunnerTests(unittest.TestCase):
         self.config_path.write_text(
             yaml.safe_dump(self.config, allow_unicode=True), encoding="utf-8"
         )
-        with mock.patch.dict(
-            os.environ,
-            {"WEBHOOK_URL": "https://hooks.example.invalid/repodigest"},
-            clear=False,
-        ):
-            run_digest(
-                str(self.config_path),
-                str(self.categories_path),
-                now=NOW,
-                github_client=FakeGitHub(),
-                notifier=FakeNotifier(),
-            )
+        run_digest(
+            str(self.config_path),
+            str(self.categories_path),
+            now=NOW,
+            github_client=FakeGitHub(),
+        )
         document = json.loads(
             (self.root / "projects.json").read_text(encoding="utf-8")
         )

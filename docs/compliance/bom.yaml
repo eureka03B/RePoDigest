@@ -12,7 +12,6 @@ project:
     - "cli"
     - "pipeline"
     - "web"
-    - "mcp-adapter"
   outbound_license: "Apache-2.0"
   distribution:
     - "source"
@@ -284,42 +283,6 @@ components:
     verification: "metadata-only"
     fallback: "官方 action 的固定 SHA 版本"
 
-  # ---------- Agent 适配层（V1 含 MCP；DSH 原生插件可选） ----------
-  - key: "mcp-python-sdk"
-    category: "agent-adapter"
-    name: "Model Context Protocol Python SDK"
-    version: ">=1.0,<2 (实施时锁定)"
-    license_spdx: "MIT"
-    license_source: "https://github.com/modelcontextprotocol/python-sdk/blob/main/LICENSE"
-    usage: "optional-import"
-    v1_included: true
-    distributed_by_us: false
-    modified: false
-    derivative_risk: "low"
-    obligations: |
-      V1 适配层，但作为可选 extra 安装；独立进程，只读 data/projects.json；
-      不访问网络、不读取 Secrets、不与核心共享内部对象；保留许可证。
-      MCP extra 的传递依赖（如 httpx/pydantic/anyio/starlette 等）由 lock 展开后逐项复核。
-    verification: "manual-review-required"
-    fallback: "CLI + JSON（核心契约）"
-
-  - key: "dsh-native-plugin-sdk"
-    category: "agent-adapter"
-    name: "DSH 原生插件 SDK/清单规范（V1 不采用）"
-    version: "TBD"
-    license_spdx: "TBD"
-    license_source: "以 DSH 官方仓库 LICENSE 为准（需人工核对）"
-    usage: "optional-import"
-    v1_included: false
-    distributed_by_us: false
-    modified: false
-    derivative_risk: "high"
-    obligations: |
-      未核对 LICENSE 与插件 API 条款前，不引入任何 SDK 代码、不复制清单/类型定义。
-      V1 通过 MCP 或 CLI 接入 DSH，不写原生插件。
-    verification: "manual-review-required"
-    fallback: "MCP / CLI"
-
   # ---------- 平台与外部服务（非 OSS 许可证） ----------
   - key: "github-rest-api"
     category: "external-service"
@@ -368,20 +331,6 @@ components:
     verification: "manual-review-required"
     fallback: "规则摘要（无 AI）"
 
-  - key: "webhook-endpoint"
-    category: "external-service"
-    name: "用户自备 Webhook 端点"
-    version: "n/a"
-    license_spdx: "User-controlled endpoint"
-    license_source: "n/a"
-    usage: "network-api"
-    distributed_by_us: false
-    modified: false
-    derivative_risk: "low"
-    obligations: "URL 可能含 token，必须放 Secrets；仅发送元数据、链接与短摘要；不重试到未知端点"
-    verification: "metadata-only"
-    fallback: "仅写 data/projects.json"
-
 # 边界接口：不是依赖，不进入依赖图/许可证清单；单独登记以明确“项目不提供实现”。
 boundary_interfaces:
   - key: "optional-link-rewriter"
@@ -407,7 +356,7 @@ rejected:
 
   - name: "python-telegram-bot"
     license_spdx: "LGPL-3.0"
-    reason: "首版只需通用 Webhook；引入 LGPL 依赖收益低"
+    reason: "v0.5 不需要 Telegram 通知；引入 LGPL 依赖收益低"
     alternative: "直接 HTTPS 调用 Bot API（如未来需要）"
 
   - name: "TruffleHog"

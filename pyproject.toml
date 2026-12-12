@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "repodigest"
-version = "0.4.0"
+version = "0.5.0"
 description = "RePoDigest — non-official GitHub project discovery and digest tool"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -13,7 +13,7 @@ license-files = ["LICENSE"]
 authors = [
   { name = "RePoDigest contributors" },
 ]
-keywords = ["github", "digest", "mcp", "open-source", "discovery"]
+keywords = ["github", "digest", "topics", "open-source", "discovery"]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Intended Audience :: Developers",
@@ -29,9 +29,6 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-mcp = [
-  "mcp>=1.0,<2",
-]
 dev = [
   "pytest>=8,<10",
   "ruff>=0.6",
@@ -50,7 +47,7 @@ Homepage = "https://github.com/eureka03B/RePoDigest"
 Issues = "https://github.com/eureka03B/RePoDigest/issues"
 
 [tool.setuptools]
-packages = ["pipeline", "adapters", "adapters.mcp"]
+packages = ["pipeline"]
 
 [tool.ruff]
 line-length = 100

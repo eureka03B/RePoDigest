@@ -33,11 +33,9 @@ CREATE TABLE IF NOT EXISTS repos (
     pushed_at TEXT,
     first_seen_at TEXT NOT NULL,
     last_seen_at TEXT NOT NULL,
-    notified_at TEXT,
     payload_json TEXT NOT NULL
 );
 
-CREATE INDEX IF NOT EXISTS idx_repos_notified ON repos(notified_at);
 CREATE INDEX IF NOT EXISTS idx_repos_last_seen ON repos(last_seen_at);
 
 CREATE TABLE IF NOT EXISTS runs (
@@ -48,7 +46,6 @@ CREATE TABLE IF NOT EXISTS runs (
     discovered INTEGER NOT NULL DEFAULT 0,
     filtered INTEGER NOT NULL DEFAULT 0,
     selected INTEGER NOT NULL DEFAULT 0,
-    pushed INTEGER NOT NULL DEFAULT 0,
     error TEXT
 );
 """
@@ -100,14 +97,13 @@ class Store:
         discovered: int = 0,
         filtered: int = 0,
         selected: int = 0,
-        pushed: int = 0,
         error: str | None = None,
     ) -> None:
         self._conn.execute(
             """
             UPDATE runs
                SET finished_at = ?, status = ?, discovered = ?, filtered = ?,
-                   selected = ?, pushed = ?, error = ?
+                   selected = ?, error = ?
              WHERE id = ?
             """,
             (
@@ -116,7 +112,6 @@ class Store:
                 discovered,
                 filtered,
                 selected,
-                pushed,
                 error,
                 run_id,
             ),
@@ -147,8 +142,8 @@ class Store:
             """
             INSERT INTO repos (
                 repo_id, full_name, category, stars, score, pushed_at,
-                first_seen_at, last_seen_at, notified_at, payload_json
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)
+                first_seen_at, last_seen_at, payload_json
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(repo_id) DO UPDATE SET
                 full_name = excluded.full_name,
                 category = excluded.category,
@@ -162,47 +157,6 @@ class Store:
         )
         self._conn.commit()
 
-    def notified_ids(self, candidates: Iterable[Candidate]) -> set[int]:
-        ids = [candidate.repo.repo_id for candidate in candidates]
-        if not ids:
-            return set()
-        placeholders = ",".join("?" for _ in ids)
-        rows = self._conn.execute(
-            f"""
-            SELECT repo_id FROM repos
-             WHERE repo_id IN ({placeholders}) AND notified_at IS NOT NULL
-            """,
-            ids,
-        ).fetchall()
-        return {int(row["repo_id"]) for row in rows}
-
-    def filter_unnotified(self, candidates: Iterable[Candidate]) -> list[Candidate]:
-        candidates = list(candidates)
-        notified = self.notified_ids(candidates)
-        return [
-            candidate
-            for candidate in candidates
-            if candidate.repo.repo_id not in notified
-        ]
-
-    def mark_notified(
-        self,
-        candidates: Iterable[Candidate],
-        *,
-        notified_at: datetime,
-    ) -> None:
-        rows = [
-            (notified_at.isoformat(), candidate.repo.repo_id)
-            for candidate in candidates
-        ]
-        if not rows:
-            return
-        self._conn.executemany(
-            "UPDATE repos SET notified_at = ? WHERE repo_id = ?",
-            rows,
-        )
-        self._conn.commit()
-
     def write_projects(
         self,
         items: list[dict[str, Any]],
@@ -212,8 +166,8 @@ class Store:
     ) -> int:
         """Merge new items with the existing snapshot, then write atomically.
 
-        The snapshot is what the local MCP adapter and the future static site
-        read. It is deliberately capped to keep the JSON small.
+        The snapshot is what the local dashboard and any JSON consumer read.
+        It is deliberately capped to keep the JSON small.
         """
 
         if self._projects_json is None:

@@ -12,9 +12,7 @@
     "filters",
     "ai",
     "digest",
-    "notify",
-    "link_rewrite",
-    "mcp"
+    "link_rewrite"
   ],
   "properties": {
     "version": {
@@ -252,59 +250,6 @@
         }
       }
     },
-    "notify": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "channels",
-        "webhook"
-      ],
-      "properties": {
-        "channels": {
-          "type": "array",
-          "items": {
-            "enum": [
-              "webhook"
-            ]
-          },
-          "minItems": 1,
-          "maxItems": 1,
-          "uniqueItems": true
-        },
-        "webhook": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "enabled",
-            "url_env",
-            "hmac_secret_env",
-            "timeout_seconds",
-            "max_items"
-          ],
-          "properties": {
-            "enabled": {
-              "type": "boolean"
-            },
-            "url_env": {
-              "$ref": "#/$defs/env_name"
-            },
-            "hmac_secret_env": {
-              "$ref": "#/$defs/env_name"
-            },
-            "timeout_seconds": {
-              "type": "integer",
-              "minimum": 5,
-              "maximum": 60
-            },
-            "max_items": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 50
-            }
-          }
-        }
-      }
-    },
     "link_rewrite": {
       "type": "object",
       "additionalProperties": false,
@@ -354,32 +299,6 @@
           }
         }
       ]
-    },
-    "mcp": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "enabled",
-        "transport",
-        "read_only",
-        "projects_json"
-      ],
-      "properties": {
-        "enabled": {
-          "type": "boolean"
-        },
-        "transport": {
-          "const": "stdio"
-        },
-        "read_only": {
-          "const": true
-        },
-        "projects_json": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 200
-        }
-      }
     }
   },
   "$defs": {

@@ -11,7 +11,6 @@
 | PyYAML | `>=6.0,<7` | MIT | import | 保留版权与许可证 |
 | jsonschema | `>=4.22,<5` | MIT | import | 保留版权与许可证 |
 | certifi | 随 httpx 锁定 | **MPL-2.0** | import（传递） | 未修改；修改文件须以 MPL-2.0 公开 |
-| mcp | `>=1.0,<2`（可选） | MIT（待锁定版本复核） | optional-import | V1 MCP adapter；独立进程；其传递依赖待 lock 展开 |
 
 ## 构建 / CI（不随用户运行时分发）
 

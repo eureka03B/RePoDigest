@@ -1,6 +1,6 @@
 # RePoDigest runtime configuration (example)
 # Copy to config.yaml and edit. NEVER put secrets in this file:
-# tokens, API keys and webhook URLs belong in environment variables / GitHub Secrets.
+# tokens and API keys belong in environment variables / GitHub Secrets.
 version: 1
 timezone: "Asia/Shanghai"
 
@@ -19,7 +19,7 @@ discovery:
   max_retries: 3
   sort: "stars"
   order: "desc"
-  user_agent: "RePoDigest/0.4 (+https://github.com/eureka03B/RePoDigest)"
+  user_agent: "RePoDigest/0.5 (+https://github.com/eureka03B/RePoDigest)"
 
 filters:
   min_stars: 300
@@ -43,19 +43,9 @@ ai:
   fallback: "rule"
 
 digest:
-  max_items: 10
+  max_items: 50
   min_score: 0.6
   include_without_ai: true
-
-notify:
-  channels:
-    - "webhook"
-  webhook:
-    enabled: true
-    url_env: "WEBHOOK_URL"
-    hmac_secret_env: "WEBHOOK_HMAC_SECRET"
-    timeout_seconds: 15
-    max_items: 10
 
 # Optional display-link rewrite. Disabled by default.
 # This project does NOT provide or operate any proxy/VPN/mirror service.
@@ -65,10 +55,3 @@ link_rewrite:
   template: ""
   allowed_schemes:
     - "https"
-
-# V1 MCP adapter (read-only, local stdio).
-mcp:
-  enabled: true
-  transport: "stdio"
-  read_only: true
-  projects_json: "data/projects.json"

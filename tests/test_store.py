@@ -64,14 +64,6 @@ class StoreTests(unittest.TestCase):
             count = connection.execute("SELECT COUNT(*) FROM repos").fetchone()[0]
         self.assertEqual(count, 1)
 
-    def test_notified_state_round_trip(self):
-        candidate = make_candidate()
-        self.store.upsert([candidate], seen_at=NOW)
-        self.assertEqual(self.store.filter_unnotified([candidate]), [candidate])
-        self.store.mark_notified([candidate], notified_at=NOW)
-        self.assertEqual(self.store.filter_unnotified([candidate]), [])
-        self.assertEqual(self.store.notified_ids([candidate]), {1})
-
     def test_write_projects_and_public_copy(self):
         candidate = make_candidate()
         self.store.upsert([candidate], seen_at=NOW)
@@ -116,14 +108,13 @@ class StoreTests(unittest.TestCase):
             discovered=3,
             filtered=2,
             selected=1,
-            pushed=1,
         )
         with sqlite3.connect(self.db) as connection:
             row = connection.execute(
-                "SELECT status, discovered, filtered, selected, pushed FROM runs WHERE id = ?",
+                "SELECT status, discovered, filtered, selected FROM runs WHERE id = ?",
                 (run_id,),
             ).fetchone()
-        self.assertEqual(row, ("ok", 3, 2, 1, 1))
+        self.assertEqual(row, ("ok", 3, 2, 1))
 
 
 if __name__ == "__main__":
