@@ -2,7 +2,7 @@
 
 > **非官方项目**：RePoDigest 是一个开源的 GitHub 项目发现与摘要工具，与 GitHub、DeepSeek 及其关联公司无隶属或背书关系。
 
-RePoDigest 通过低频定时任务查询 GitHub 公开项目元数据，按 GitHub topics 与星标筛选，可选调用 AI 生成简短摘要；结果以本地只读排名表展示。它**不提供、不分发、不运营任何 VPN、代理、镜像或网络加速服务**。
+RePoDigest 通过低频定时任务查询 GitHub 公开项目元数据，按类别与星标筛选，可选调用 AI 生成简短摘要；结果以本地只读排名表展示。它**不提供、不分发、不运营任何 VPN、代理、镜像或网络加速服务**。
 
 > **项目状态：v0.5 本地排名面板。** 已移除 MCP、Webhook 与推送功能；面板提供固定精选排名表、GitHub 全站搜索和双击复制 URL。示例默认关闭 AI，配置 `AI_*` 环境变量并打开 `ai.enabled` 后启用。
 
@@ -11,7 +11,6 @@ RePoDigest 通过低频定时任务查询 GitHub 公开项目元数据，按 Git
 - 读取 `config.yaml` 与 `categories.yaml`，把发现类别、星标阈值、快照数量、AI 开关与代码分离；
 - 低频调用 GitHub Search API，规则过滤在前，AI 精选/摘要在后；
 - 用 SQLite 去重，输出 `data/projects.json`；
-- 按 GitHub repository topics 归类，未命中时回落到搜索类别；
 - `python -m pipeline serve` 启动只绑定 loopback 的本地排名表面板；
 - 面板提供固定精选排名表、GitHub 全站搜索；
 - 可选 AI 只处理规则筛出的前 N 个候选，输出经 JSON Schema 校验；
@@ -83,7 +82,7 @@ python -m unittest discover -s tests -v
 PR CI（`.github/workflows/ci.yml`）：
 
 - Python 3.11 / 3.12 矩阵；
-- 配置 Schema 校验、编译、57 项核心单元/端到端测试、`--dry-run`；
+- 配置 Schema 校验、编译、53 项核心单元/端到端测试、`--dry-run`；
 - 不注入 Secrets、不调用真实 GitHub/AI、不做 Pages 部署。
 
 第一波测试的完整记录见 [`docs/TESTING.md`](docs/TESTING.md)。
@@ -110,7 +109,7 @@ Agent 可以后台启动该命令，读取 stdout 第一行 JSON，把 `url` 交
 ### AI 摘要（可选）
 
 - 只对规则评分前 `ai.max_candidates` 个候选调用，控制成本；
-- 输入见 `schemas/ai-input.schema.json`：仅标题、截断描述、topics、语言、star、URL，不含 README/源码/Secrets；
+- 输入见 `schemas/ai-input.schema.json`：仅标题、截断描述、语言、star、URL，不含 README/源码/Secrets；
 - 输出见 `schemas/ai-output.schema.json`：`category`、`score`、`summary_original`；
 - **不提供 AI 翻译**：摘要保持项目原文语言；
 - 超时、HTTP 错误、非 JSON、Schema 不合法或未知类别都会退回规则摘要，单条失败不阻塞整批；
@@ -119,7 +118,7 @@ Agent 可以后台启动该命令，读取 stdout 第一行 JSON，把 `url` 交
 ## 配置与 Secrets
 
 - `config.example.yaml`：发现、过滤、AI、链接改写、快照数量；
-- `categories.example.yaml`：类别、查询模板、每类阈值、GitHub topics 与 AI 提示；
+- `categories.example.yaml`：类别、查询模板、每类阈值与 AI 提示；
 - `config.yaml` / `categories.yaml`：用户复制后编辑，**不含密钥**；
 - Secrets / 环境变量：`GITHUB_TOKEN`、`AI_API_KEY`；
 - Variables：`AI_BASE_URL`、`AI_MODEL`；

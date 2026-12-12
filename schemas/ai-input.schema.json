@@ -18,7 +18,6 @@
         "id",
         "name",
         "description",
-        "topics",
         "language",
         "stars",
         "url",
@@ -38,16 +37,6 @@
         "description": {
           "type": "string",
           "maxLength": 2000
-        },
-        "topics": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 40
-          },
-          "uniqueItems": true,
-          "maxItems": 20
         },
         "language": {
           "type": [
