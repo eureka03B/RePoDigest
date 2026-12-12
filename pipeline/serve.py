@@ -52,7 +52,7 @@ class _DashboardHTTPServer(ThreadingHTTPServer):
 
 
 class _DashboardHandler(BaseHTTPRequestHandler):
-    server_version = "RePoDigest/0.4"
+    server_version = "RePoDigest/0.5"
     sys_version = ""
 
     def do_GET(self) -> None:  # noqa: N802 - standard library API
@@ -266,7 +266,7 @@ class DashboardServer:
     def _fetch_github_search(query: str, limit: int) -> dict[str, Any]:
         client = GitHubClient(
             token=os.environ.get("GITHUB_TOKEN"),
-            user_agent="RePoDigest/0.4",
+            user_agent="RePoDigest/0.5",
             timeout_seconds=15,
             max_retries=1,
             min_interval_seconds=0,

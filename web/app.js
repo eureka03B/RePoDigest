@@ -1,8 +1,9 @@
 const state = {
   items: [],
   query: "",
-  topic: "",
-  minStars: 0,
+  tags: [],
+  limit: 10,
+  tagQuery: "",
   sort: "score",
   searchResults: [],
   searchStatus: "idle",
@@ -18,7 +19,8 @@ const els = {
   generated: document.getElementById("generated"),
   count: document.getElementById("count"),
   search: document.getElementById("search"),
-  minStars: document.getElementById("min-stars"),
+  limit: document.getElementById("limit"),
+  tagSearch: document.getElementById("tag-search"),
   sort: document.getElementById("sort"),
   refresh: document.getElementById("refresh"),
   message: document.getElementById("message"),
@@ -115,20 +117,57 @@ function topicFrequency() {
     .slice(0, 30);
 }
 
-function populateTopics() {
-  const topics = topicFrequency();
-  if (state.topic && !topics.some(([topic]) => topic === state.topic)) {
-    state.topic = "";
+function saveSettings() {
+  try {
+    localStorage.setItem(
+      "repodigest.settings",
+      JSON.stringify({ tags: state.tags, limit: state.limit }),
+    );
+  } catch (error) {
+    // localStorage may be unavailable in private contexts.
   }
+}
+
+function loadSettings() {
+  try {
+    const raw = localStorage.getItem("repodigest.settings");
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed.tags)) {
+      state.tags = parsed.tags.filter((tag) => typeof tag === "string");
+    }
+    if (Number.isFinite(parsed.limit)) {
+      state.limit = Math.max(1, Math.min(50, Number(parsed.limit)));
+    }
+  } catch (error) {
+    // Ignore malformed local settings.
+  }
+}
+
+function toggleTag(topic) {
+  state.tags = state.tags.includes(topic)
+    ? state.tags.filter((tag) => tag !== topic)
+    : [...state.tags, topic];
+  saveSettings();
+  populateTopics();
+  render();
+}
+
+function populateTopics() {
+  const query = state.tagQuery.trim().toLowerCase();
+  const allTopics = topicFrequency();
+  const topics = allTopics.filter(([topic]) => !query || topic.includes(query));
+  state.tags = state.tags.filter((tag) => allTopics.some(([topic]) => topic === tag));
 
   els.topics.replaceChildren();
 
   const all = document.createElement("button");
   all.type = "button";
-  all.className = state.topic ? "topic-chip" : "topic-chip active";
+  all.className = state.tags.length ? "topic-chip" : "topic-chip active";
   all.textContent = "全部";
   all.addEventListener("click", () => {
-    state.topic = "";
+    state.tags = [];
+    saveSettings();
     populateTopics();
     render();
   });
@@ -137,28 +176,28 @@ function populateTopics() {
   for (const [topic] of topics) {
     const button = document.createElement("button");
     button.type = "button";
-    button.className = state.topic === topic
+    button.className = state.tags.includes(topic)
       ? "topic-chip active"
       : "topic-chip";
     button.textContent = `#${topic}`;
-    button.addEventListener("click", () => {
-      state.topic = state.topic === topic ? "" : topic;
-      populateTopics();
-      render();
-    });
+    button.addEventListener("click", () => toggleTag(topic));
     els.topics.append(button);
+  }
+
+  if (!topics.length) {
+    const empty = document.createElement("span");
+    empty.className = "topic-empty";
+    empty.textContent = "没有匹配的 GitHub 标签";
+    els.topics.append(empty);
   }
 }
 
 function curatedItems() {
   return state.items
     .filter((item) => {
-      if (state.topic) {
-        const topics = Array.isArray(item.topics) ? item.topics : [];
-        if (!topics.includes(state.topic)) return false;
-      }
-      if (Number(item.stars || 0) < state.minStars) return false;
-      return true;
+      if (!state.tags.length) return true;
+      const topics = Array.isArray(item.topics) ? item.topics : [];
+      return state.tags.some((tag) => topics.includes(tag));
     })
     .sort((a, b) => {
       if (state.sort === "stars") {
@@ -168,7 +207,8 @@ function curatedItems() {
         return String(a.full_name || "").localeCompare(String(b.full_name || ""));
       }
       return Number(b.score || 0) - Number(a.score || 0);
-    });
+    })
+    .slice(0, state.limit);
 }
 
 function searchItems() {
@@ -306,7 +346,8 @@ function rankingTable(items) {
 
 function render() {
   const searching = isSearchMode();
-  els.minStars.disabled = searching;
+  els.limit.disabled = searching;
+  els.tagSearch.disabled = searching;
   els.topicFilter.hidden = searching;
 
   const items = searching ? searchItems() : curatedItems();
@@ -326,14 +367,14 @@ function render() {
     }
     setMessage(`搜索范围：GitHub 全站 · 关键词 “${state.query.trim()}”`);
   } else {
-    els.count.textContent = `${state.items.length} 个精选`;
+    els.count.textContent = `${items.length} / ${state.items.length} 个精选`;
     if (!state.items.length) {
       setMessage("还没有快照。先运行一次 digest。");
       return;
     }
     setMessage(
-      state.topic || state.minStars
-        ? "按 GitHub 标签 / Stars 过滤精选"
+      state.tags.length
+        ? `按 GitHub 标签筛选：${state.tags.map((tag) => `#${tag}`).join(" ")}`
         : "最近一次抓取的精选快照",
     );
   }
@@ -396,6 +437,10 @@ async function load() {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const data = await response.json();
     state.items = Array.isArray(data.items) ? data.items : [];
+    loadSettings();
+    state.limit = Math.max(1, Math.min(state.limit, state.items.length || 1));
+    els.limit.max = String(Math.max(1, state.items.length));
+    els.limit.value = String(state.limit);
     els.generated.textContent = data.generated_at
       ? `生成于 ${formatDate(data.generated_at)}`
       : "暂无快照";
@@ -425,9 +470,28 @@ els.search.addEventListener("input", () => {
   searchTimer = setTimeout(runSearch, 450);
 });
 
-els.minStars.addEventListener("input", () => {
-  state.minStars = Math.max(0, Number(els.minStars.value) || 0);
+els.limit.addEventListener("input", () => {
+  const max = Math.max(1, state.items.length || 1);
+  state.limit = Math.max(1, Math.min(max, Number(els.limit.value) || 10));
+  saveSettings();
   render();
+});
+
+els.tagSearch.addEventListener("input", () => {
+  state.tagQuery = els.tagSearch.value;
+  populateTopics();
+});
+
+els.tagSearch.addEventListener("keydown", (event) => {
+  if (event.key !== "Enter") return;
+  event.preventDefault();
+  const query = state.tagQuery.trim().toLowerCase();
+  const match = topicFrequency().find(([topic]) => topic.includes(query));
+  if (query && match) {
+    state.tagQuery = "";
+    els.tagSearch.value = "";
+    toggleTag(match[0]);
+  }
 });
 
 els.sort.addEventListener("change", () => {

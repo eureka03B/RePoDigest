@@ -382,6 +382,12 @@ footer {
   color: var(--accent);
 }
 
+.topic-empty {
+  padding: 0.45rem 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
 /* Ranking table */
 
 .ranking {

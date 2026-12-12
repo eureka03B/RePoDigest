@@ -46,15 +46,14 @@ jobs:
 
       - name: Compile
         run: |
-          python -m compileall -q pipeline adapters tests
+          python -m compileall -q pipeline tests
 
-      - name: Run core tests (MCP/Agent API paused for first wave)
+      - name: Run core tests
         run: |
           python -m unittest \
             tests.test_examples \
             tests.test_filters \
             tests.test_github \
-            tests.test_notify \
             tests.test_runner \
             tests.test_store \
             tests.test_ai \
@@ -69,7 +68,3 @@ jobs:
             --categories categories.example.yaml \
             --dry-run \
             --json
-
-# MCP / Agent API tests are intentionally paused for the first wave.
-# Re-enable the optional extra install and import/functional checks only after
-# the agent API test scope is approved.

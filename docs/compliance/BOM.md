@@ -3,11 +3,11 @@
 | 项目 | 内容 |
 |---|---|
 | 项目名 | **RePoDigest**（非官方） |
-| 文档状态 | 阶段 0 基线；名称与 V1 MCP 范围已确认；版本待锁定，发布前逐项复核 |
+| 文档状态 | 阶段 0 基线；v0.5 移除 MCP/Webhook；版本待锁定，发布前逐项复核 |
 | 更新日期 | 2026-12-10 |
 | 出口许可证 | **Apache-2.0**（已确认） |
 | 分发形态 | **纯源码 + GitHub Actions**；不发布 wheel / Docker / 二进制 |
-| V1 范围 | CLI + pipeline + web + **MCP adapter** |
+| V1 范围 | CLI + pipeline + **本地面板** |
 | 机器可读版 | [`bom.yaml`](./bom.yaml) |
 | 判断框架 | [`LICENSE_DECISION.md`](./LICENSE_DECISION.md) |
 
@@ -20,7 +20,7 @@
 1. **核心运行时依赖全部为宽松许可证**：BSD-3-Clause、MIT、Apache-2.0、PSF-2.0；唯一需要特别处理的是传递依赖 `certifi` 的 **MPL-2.0**（文件级 copyleft，未修改时保留许可证即可）。
 2. **不引入 GPL/AGPL/LGPL 到核心进程**。`PyGithub`（LGPL-3.0）、`python-telegram-bot`（LGPL-3.0）、`TruffleHog`（AGPL-3.0）均被拒绝，改用更宽松的替代方案。
 3. **不分发、不内置、不推荐任何 VPN/代理/镜像/加速服务**。只保留一个默认关闭的 `link_rewrite` 展示链接改写配置契约，且不改变抓取链路。
-4. **AI 与 Webhook 都是用户自选的外部服务**，项目不内置默认服务商；只发送最小元数据，AI 失败时降级为规则摘要。
+4. **AI 是用户自选的外部服务**，项目不内置默认服务商；只发送最小元数据，AI 失败时降级为规则摘要。
 5. **名称与商标仍需初筛**：`RePoDigest` 为自造名，与通用词 “repo” 接近；不使用 GitHub/DeepSeek Logo，README 显著标注“非官方”，避免被误认为官方项目。
 
 ---
@@ -111,23 +111,10 @@
 | GitHub REST / Search API | GitHub API ToS | 项目发现 | 低频、限流、退避、可识别 User-Agent、缓存去重；不批量镜像、不转售、不实质替代 GitHub | **待复核** |
 | GitHub Actions | GitHub ToS | 定时任务 | 最小 `permissions`；不记录 Secrets；避免 `pull_request_target` 执行不可信代码 | 初步 |
 | AI 摘要服务 | 用户选择的服务商条款 | 分类/摘要 | 不内置默认服务商；只发最小字段；不发送 README 全文/Secrets；可关闭；失败降级 | **待复核** |
-| 用户自备 Webhook | 用户自行负责 | 推送 | URL 可能含 token，必须放 Secrets；仅发摘要与链接 | 初步 |
 
 ---
 
-## 5. Agent 适配层（V1 含 MCP，独立进程）
-
-| 组件 | SPDX | 方式 | 边界 | 状态 |
-|---|---|---|---|---|
-| MCP Python SDK | MIT | **V1 范围内**；作为可选 extra 安装 | 独立进程、只读 `data/projects.json`；不访问网络、不读取 Secrets；不与核心共享内部对象 | **待复核**（锁定 SDK 版本/API） |
-| DSH 原生插件 SDK/清单规范 | **TBD** | V1 不采用 | **未核对 LICENSE/API 前不引入任何 SDK 代码或类型定义**；通过 MCP 或 CLI 接入 | **待复核** |
-| 通用 Agent 契约 | 本项目 Apache-2.0 | CLI + versioned JSON Schema | 任何 Agent 都可调用；不绑定单一生态 | 设计目标 |
-
-> “适配市面上大部分 Agent”采用**最小公共接口**：稳定 CLI、JSON 输出、JSON Schema，以及 V1 的 MCP adapter。MCP 作为独立进程暴露只读工具；DSH 通过 MCP 或 CLI 接入，V1 不写原生插件，也不引入 DSH SDK。
-
----
-
-## 6. 明确排除的“加速”能力
+## 5. 明确排除的“加速”能力
 
 > 这一项**不是 BOM 依赖**，在 `bom.yaml` 中单列为 `boundary_interfaces`，避免被许可证扫描器误认为第三方组件。
 
@@ -151,12 +138,11 @@ link_rewrite:
 
 ---
 
-## 7. 拒绝清单与替代方案
+## 6. 拒绝清单与替代方案
 
 | 被拒组件 | 许可证 | 拒绝原因 | 替代 |
 |---|---|---|---|
 | PyGithub | LGPL-3.0 | Python import 难以满足 LGPL 可替换/重链接要求 | `httpx` + GitHub REST |
-| python-telegram-bot | LGPL-3.0 | 首版只需通用 Webhook，收益低 | 直接 HTTPS Bot API（未来可选） |
 | TruffleHog | AGPL-3.0 | 强 copyleft + 网络使用条款 | `detect-secrets` + GitHub secret scanning |
 | 无 LICENSE 的 Trending 抓取器 | UNLICENSED | 无许可证即保留所有权利 | GitHub Search API + 自建排序 |
 | 无 LICENSE 的 awesome 清单 | UNLICENSED/混合 | 清单编排可能受版权保护 | 自建 `categories` 分类法 |
@@ -165,7 +151,7 @@ link_rewrite:
 
 ---
 
-## 8. 无许可证组件的处理规则
+## 7. 无许可证组件的处理规则
 
 1. **无 LICENSE = 保留所有权利**：不得复制代码、配置、README、图片、数据集。
 2. 只可**链接**到公开仓库，或按对方公开 API 条款调用。
@@ -176,22 +162,20 @@ link_rewrite:
 
 ---
 
-## 9. 密钥清单（只列名称，不含值）
+## 8. 密钥清单（只列名称，不含值）
 
 | 名称 | 用途 | 存放 | 范围/备注 |
 |---|---|---|---|
 | `GITHUB_TOKEN` | GitHub API | Actions 自动注入 | 默认 `contents: read`；不用 PAT |
 | `AI_API_KEY` | AI 摘要 | GitHub Secrets | 可选；未配置则关闭 AI |
 | `AI_BASE_URL` / `AI_MODEL` | AI 端点与模型 | Repository Variables | 非密钥，但避免写入内网地址 |
-| `WEBHOOK_URL` | 推送 | GitHub Secrets | URL 可能含 token，按密钥处理 |
-| `WEBHOOK_HMAC_SECRET` | 可选签名 | GitHub Secrets | 若启用签名则必填 |
 | `TZ` | 时区 | Repository Variable | 默认 `Asia/Shanghai`；仅影响展示 |
 
 规则：`.env.example` 只放占位符；`.env` 入 `.gitignore`；日志与异常信息不得打印密钥；发布前扫描当前文件与全部历史提交。
 
 ---
 
-## 10. 发布前门禁
+## 9. 发布前门禁
 
 - [x] 出口许可证确定为 Apache-2.0
 - [x] 分发形态确定为纯源码 + Actions
@@ -209,13 +193,12 @@ link_rewrite:
 
 ---
 
-## 11. 待人工核对
+## 10. 待人工核对
 
 | 事项 | 为什么重要 | 责任方 |
 |---|---|---|
 | 项目名/商标 | “DSH + GitHub”可能被误认为官方关联 | 人工/法务 |
 | DSH 插件 SDK 许可证 | 决定 adapter 能否 import SDK | 工程/法务 |
-| MCP SDK 版本与许可证 | V1 可选安装 adapter 的依赖边界 | 工程 |
 | gitleaks-action 组织条款 | Action 包装层可能与 MIT CLI 不同 | 工程 |
 | AI 服务商条款/数据跨境 | 影响用户数据与合规声明 | 法务 |
 | GitHub 元数据缓存/展示边界 | 避免实质替代或批量再分发 | 法务 |

@@ -1,4 +1,4 @@
-"""Stage 3 orchestration: discover, filter, optionally enrich with AI, dedupe, persist, notify."""
+"""Stage 4 orchestration: discover, filter, optionally enrich with AI, dedupe, persist."""
 
 from __future__ import annotations
 
@@ -15,7 +15,6 @@ from .filters import filter_reason, rule_score, rule_summary
 from .github import GitHubClient, GitHubError
 from .link_rewrite import rewrite_github_url
 from .models import Candidate
-from .notify import NotifyError, WebhookNotifier
 from .store import Store, StoreError
 
 LOG = logging.getLogger(__name__)
@@ -32,9 +31,6 @@ class RunSummary:
     discovered: int = 0
     accepted: int = 0
     selected: int = 0
-    pushed: int = 0
-    skipped_notified: int = 0
-    webhook: str = "disabled"
     ai_attempted: int = 0
     ai_ok: int = 0
     errors: list[str] = field(default_factory=list)
@@ -46,9 +42,6 @@ class RunSummary:
             "discovered": self.discovered,
             "accepted": self.accepted,
             "selected": self.selected,
-            "pushed": self.pushed,
-            "skipped_notified": self.skipped_notified,
-            "webhook": self.webhook,
             "ai_attempted": self.ai_attempted,
             "ai_ok": self.ai_ok,
             "errors": self.errors,
@@ -58,8 +51,7 @@ class RunSummary:
         base = (
             f"RePoDigest status={self.status} categories={self.categories} "
             f"discovered={self.discovered} accepted={self.accepted} "
-            f"selected={self.selected} pushed={self.pushed} "
-            f"skipped_notified={self.skipped_notified} webhook={self.webhook} "
+            f"selected={self.selected} "
             f"ai_attempted={self.ai_attempted} ai_ok={self.ai_ok}"
         )
         if self.errors:
@@ -279,53 +271,6 @@ def _build_items(
     return items
 
 
-def _notify(
-    *,
-    config: dict[str, Any],
-    store: Store,
-    candidates: list[Candidate],
-    items_by_id: dict[str, dict[str, Any]],
-    now: datetime,
-    notifier: WebhookNotifier | None,
-) -> tuple[int, int, str]:
-    webhook = config["notify"]["webhook"]
-    if not webhook["enabled"]:
-        return 0, 0, "disabled"
-
-    url = os.environ.get(str(webhook["url_env"]), "")
-    if not url:
-        LOG.warning("webhook enabled but %s is empty; skipping", webhook["url_env"])
-        return 0, 0, "skipped_no_url"
-
-    unnotified = store.filter_unnotified(candidates)
-    skipped = len(candidates) - len(unnotified)
-    if not unnotified:
-        LOG.info("all selected projects were already notified; skipping webhook")
-        return 0, skipped, "skipped_no_new"
-
-    to_send = unnotified[: int(webhook["max_items"])]
-    payload_items = [
-        items_by_id[candidate.repo.full_name]
-        for candidate in to_send
-        if candidate.repo.full_name in items_by_id
-    ]
-    secret = os.environ.get(str(webhook["hmac_secret_env"]), "") or None
-    owns_notifier = notifier is None
-    active_notifier = notifier or WebhookNotifier(
-        url,
-        secret=secret,
-        timeout_seconds=float(webhook["timeout_seconds"]),
-    )
-    try:
-        pushed = active_notifier.send(payload_items, generated_at=now)
-    finally:
-        if owns_notifier:
-            active_notifier.close()
-
-    store.mark_notified(to_send, notified_at=now)
-    return pushed, skipped, "sent"
-
-
 def run_digest(
     config_path: str,
     categories_path: str,
@@ -333,7 +278,6 @@ def run_digest(
     dry_run: bool = False,
     now: datetime | None = None,
     github_client: GitHubClient | None = None,
-    notifier: WebhookNotifier | None = None,
     ai_enricher: AIEnricher | None = None,
 ) -> RunSummary:
     """Run one digest cycle.
@@ -424,18 +368,6 @@ def run_digest(
             limit=max(50, max_items),
         )
 
-        items_by_id = {item["id"]: item for item in items}
-        pushed, skipped, webhook_status = _notify(
-            config=config,
-            store=store,
-            candidates=selected,
-            items_by_id=items_by_id,
-            now=current,
-            notifier=notifier,
-        )
-        summary.pushed = pushed
-        summary.skipped_notified = skipped
-        summary.webhook = webhook_status
         summary.status = "partial" if errors else "ok"
         store.finish_run(
             run_id,
@@ -444,7 +376,6 @@ def run_digest(
             discovered=discovered,
             filtered=accepted,
             selected=len(selected),
-            pushed=pushed,
         )
         return summary
 
@@ -457,7 +388,6 @@ def run_digest(
                 discovered=summary.discovered,
                 filtered=summary.accepted,
                 selected=summary.selected,
-                pushed=summary.pushed,
                 error=f"{type(exc).__name__}: {exc}"[:500],
             )
         raise
@@ -474,6 +404,5 @@ __all__ = [
     "PipelineError",
     "RunSummary",
     "run_digest",
-    "NotifyError",
     "StoreError",
 ]
